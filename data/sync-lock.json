@@ -1,0 +1,21 @@
+{
+  "_comment": "handmade = pages written by hand (art-step / art-note / art-series styling). The sync script never regenerates them; use --refresh <slug> to replace one with the generated version. slug_overrides maps a WordPress slug to a different file name.",
+  "handmade": [
+    "hello-world",
+    "vigorap-1062c-setup",
+    "github-pages-custom-domain",
+    "vpn-fix-tutorial",
+    "mas-activation-script",
+    "config-translator",
+    "remote-reinstall-ubuntu",
+    "remote-reinstall-ubuntu-part2",
+    "remote-reinstall-ubuntu-part3",
+    "github-blog-waline-comments",
+    "devil-server-ssh-key-finalshell",
+    "devil-server-upgrade-ubuntu-2604",
+    "remote-reinstall-ubuntu-part4"
+  ],
+  "slug_overrides": {
+    "hello-world-2": "hello-world"
+  }
+}
