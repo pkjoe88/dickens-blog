@@ -102,5 +102,13 @@
     "tags": ["技術", "Linux", "伺服器"],
     "excerpt": "觀察期滿、把舊系統拆掉那天，我才發現救援 image 跟 kexec 工具一起被刪了——救命繩放在將被拆除的房子裡。重建、三層驗證、真機實跳，以及改 SSH 埠時差點讓看門狗把機器重開到死。",
     "file": "posts/remote-reinstall-ubuntu-part4.html"
+  },
+  {
+    "id": "%e8%87%aa%e6%9e%b6%e9%83%b5%e4%bb%b6%e4%bc%ba%e6%9c%8d%e5%99%a8%e5%af%a6%e6%88%b0%ef%bc%9asau0-ubuntu-%e4%b8%8a%e9%83%a8%e7%bd%b2-mailcow%ef%bc%8c%e9%81%94%e5%88%b0-gmail-250-ok-%e8%88%87-mail-tester",
+    "title": "自架郵件伺服器實戰：SAU0 Ubuntu 上部署 mailcow，達到 Gmail 250 OK 與 Mail-Tester 滿分進收件匣",
+    "date": "2026-12-04",
+    "tags": ["Linux", "伺服器", "技術", "網路"],
+    "excerpt": "最近在 SAU0（iEi Ubuntu 26.04，20 核 CPU / 31GB RAM）上把原本混亂的郵件網域 33",
+    "file": "posts/%e8%87%aa%e6%9e%b6%e9%83%b5%e4%bb%b6%e4%bc%ba%e6%9c%8d%e5%99%a8%e5%af%a6%e6%88%b0%ef%bc%9asau0-ubuntu-%e4%b8%8a%e9%83%a8%e7%bd%b2-mailcow%ef%bc%8c%e9%81%94%e5%88%b0-gmail-250-ok-%e8%88%87-mail-tester.html"
   }
 ]

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>自架郵件伺服器實戰：SAU0 Ubuntu 上部署 mailcow，達到 Gmail 250 OK 與 Mail-Tester 滿分進收件匣 - Dickens 的生活雜記</title>
+<meta name="description" content="最近在 SAU0（iEi Ubuntu 26.04，20 核 CPU / 31GB RAM）上把原本混亂的郵件網域 33">
+<link rel="canonical" href="https://dickens.cc.cd/%e8%87%aa%e6%9e%b6%e9%83%b5%e4%bb%b6%e4%bc%ba%e6%9c%8d%e5%99%a8%e5%af%a6%e6%88%b0%ef%bc%9asau0-ubuntu-%e4%b8%8a%e9%83%a8%e7%bd%b2-mailcow%ef%bc%8c%e9%81%94%e5%88%b0-gmail-250-ok-%e8%88%87-mail-tester/">
+<meta property="og:title" content="自架郵件伺服器實戰：SAU0 Ubuntu 上部署 mailcow，達到 Gmail 250 OK 與 Mail-Tester 滿分進收件匣">
+<meta property="og:description" content="最近在 SAU0（iEi Ubuntu 26.04，20 核 CPU / 31GB RAM）上把原本混亂的郵件網域 33">
+<meta property="og:url" content="https://dickens.cc.cd/%e8%87%aa%e6%9e%b6%e9%83%b5%e4%bb%b6%e4%bc%ba%e6%9c%8d%e5%99%a8%e5%af%a6%e6%88%b0%ef%bc%9asau0-ubuntu-%e4%b8%8a%e9%83%a8%e7%bd%b2-mailcow%ef%bc%8c%e9%81%94%e5%88%b0-gmail-250-ok-%e8%88%87-mail-tester/">
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-12-04T17:35:14">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  .art-highlight { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, transparent), color-mix(in srgb, var(--accent-pink) 10%, transparent)); border: 2px solid var(--accent-light); border-radius: var(--radius); padding: 16px 20px; margin: 20px 0; font-weight: 500; color: var(--text); line-height: 1.6; }
+
+  .art-table { width: 100%; border-collapse: collapse; margin: 16px 0; border-radius: var(--radius-sm); overflow: hidden; }
+  .art-table th, .art-table td { border: 1px solid var(--border); padding: 10px 14px; text-align: left; font-size: 14px; vertical-align: top; }
+  .art-table th { background: var(--accent); color: #fff; font-weight: 600; white-space: nowrap; }
+  .art-table tr:nth-child(even) { background: var(--bg-secondary); }
+
+  .art-note { background: color-mix(in srgb, #f59e0b 8%, transparent); border-left: 4px solid #f59e0b; padding: 14px 18px; margin: 16px 0; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; font-size: 15px; color: var(--text-secondary); }
+  .art-note.warn { background: color-mix(in srgb, #ef4444 8%, transparent); border-left-color: #ef4444; }
+  .art-note.info { background: color-mix(in srgb, var(--accent) 8%, transparent); border-left-color: var(--accent); }
+  .art-note.ok { background: color-mix(in srgb, #10b981 8%, transparent); border-left-color: #10b981; }
+
+  .art-console { background: #0d1117; color: #e6edf3; border-radius: var(--radius); padding: 18px 20px; margin: 16px 0; font-family: "SF Mono", "Fira Code", "Consolas", monospace; font-size: 14px; line-height: 1.7; overflow-x: auto; border: 1px solid #30363d; }
+  .post-detail-content pre.art-console { background: #0d1117; color: #e6edf3; border: 1px solid #30363d; border-radius: var(--radius); padding: 18px 20px; margin: 16px 0; overflow-x: auto; font-size: 14px; line-height: 1.7; }
+  .post-detail-content pre.art-console code { background: transparent; color: inherit; padding: 0; font-size: inherit; }
+
+  .art-series { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; padding: 10px 14px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 13px; }
+  .art-series .lbl { color: var(--text-tertiary); font-weight: 700; margin-right: 4px; }
+  .art-series a { color: var(--text-secondary); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid transparent; }
+  .art-series a:hover { border-color: var(--accent); color: var(--accent); }
+  .art-series a.current { background: var(--accent); color: #fff; font-weight: 700; }
+
+  @media (max-width: 640px) {
+    .art-table { font-size: 13px; }
+    .art-table th, .art-table td { padding: 8px 10px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="container">
+    <div class="top-bar-left">
+      <span>📅 <span id="currentDate"></span></span>
+    </div>
+    <div class="top-bar-right">
+      <a href="https://github.com/pkjoe88" target="_blank" class="social-icon" title="GitHub">GH</a>
+    </div>
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="container">
+    <div class="header-main">
+      <nav class="nav">
+        <a href="../index.html" class="site-logo">
+          <div class="logo-icon">D</div>
+          <span class="site-title">Dickens</span>
+        </a>
+        <ul class="nav-links">
+          <li><a href="../index.html">首頁</a></li>
+          <li><a href="../posts.html">文章</a></li>
+          <li><a href="../about.html">關於</a></li>
+          <li><a href="../cloud-computers.html">雲電腦</a></li>
+        </ul>
+        <div class="nav-actions">
+          <button class="search-btn" onclick="window.location='../posts.html'" title="搜尋">🔍</button>
+          <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" aria-label="切換主題">🌙</button>
+        </div>
+      </nav>
+    </div>
+  </div>
+</header>
+
+<div class="container" style="padding-top:32px;">
+  <div class="post-detail-header">
+    <span class="category-badge">Linux</span>
+    <h1>自架郵件伺服器實戰：SAU0 Ubuntu 上部署 mailcow，達到 Gmail 250 OK 與 Mail-Tester 滿分進收件匣</h1>
+    <div class="post-meta">
+      <div class="author">
+        <div class="author-avatar">D</div>
+        <span>Dickens</span>
+      </div>
+      <span>📅 2026-12-04</span>
+      <span>📖 6 分鐘閱讀</span>
+    </div>
+  </div>
+
+  <div class="post-detail-content">
+    <p>最近在 SAU0（iEi Ubuntu 26.04，20 核 CPU / 31GB RAM）上把原本混亂的郵件網域 <code>33510888.com</code> 重新整治，成功建立了一套完整的 mailcow 郵件伺服器系統。</p>
+    <p>自架郵件伺服器一直被視為「坑最多」的維運任務之一。這篇文章記錄了這次建置從「網域殘骸清理」、「Docker 容器化部署」、「DNS 密碼學對齊（SPF/DKIM/DMARC/PTR）」到「Gmail 實測直進收件匣」的完整歷程與踩坑經驗。</p>
+    <hr />
+    <h2>一、 起因與背景：無 IPMI 主機與混亂的 DNS 遺留</h2>
+    <p>SAU0 這台機器是一台沒有 IPMI / 序列埠遠端管理介面的實體主機。這意味著<strong>千萬不能把系統搞爛</strong>，否則就要跑現場。</p>
+    <p>在開始動工之前，檢查了原本網域 <code>33510888.com</code> 的 DNS 設定，發現了不少歷史遺留問題：<br />
+    1. <strong>M365 殘留記錄</strong>：舊的 Outlook MX、<code>autodiscover</code> CNAME、<code>MS=</code> 驗證 TXT 記錄全都在。<br />
+    2. <strong>重複的 SPF 記錄</strong>：存在多筆 SPF TXT，這在 DNS 規範中會直接導致 <code>permerror</code>（等於完全沒有 SPF 效用）。<br />
+    3. <strong>未知的舊主機 IP</strong>：<code>*</code> 泛用 A 記錄與 TXT 記錄指到一處英國的舊主機（45.8.225.85），完全無人維護。</p>
+    <p>好訊息是，HiNet 企業固定制 IP（<code>61.61.124.88</code>）已經設定好了反向解析 PTR：<code>mail.33510888.com</code>。 PTR 是自架郵件最難搞定的一關（因為通常需要 ISP 配合），既然 PTR 已在，自架的成功率就高了一大半。</p>
+    <hr />
+    <h2>二、 架構選擇：為什麼是 mailcow？</h2>
+    <p>在 Mailu、iRedMail 與 mailcow 之間，最終選擇了 <strong>mailcow-dockerized</strong>。</p>
+    <p>最核心的原因就是 SAU0 沒有 IPMI：<br />
+    &#8211; mailcow 完全跑在 Docker 上（19 個微服務容器，包含 Postfix, Dovecot, Rspamd, SOGo, Unbound, ACME 等）。<br />
+    &#8211; 宿主機不需要安裝龐大的郵件相關套件，壞了只要 <code>docker compose down</code> 就能乾淨復原，不會破壞 Ubuntu 宿主系統。<br />
+    &#8211; 內建 SOGo Webmail（中文介面友善）與功能完善的 REST API 管理後台。</p>
+    <hr />
+    <h2>三、 部署過程與三大「隱形殺手」坑</h2>
+    <h3>1. 主機名稱與 HELO 對齊</h3>
+    <p>首先將 SAU0 的宿主機名稱與 <code>/etc/hosts</code> 改為 <code>mail.33510888.com</code>。這是因為郵件伺服器在發送 SMTP 時，<code>HELO/EHLO</code> 宣告的主機名必須與 IP 的 PTR 記錄一致，否則 Gmail/Outlook 會直接將信件扣分或拒收。</p>
+    <h3>2. DNS 的隱形殺手：泛用 <code>*</code> TXT 記錄</h3>
+    <p>在設定 DKIM（mailcow 產生的 2048-bit 公鑰）時，發現無論怎麼查 <code>dkim._domainkey.33510888.com</code>，回傳的竟然都是 SPF 字串！<br />
+    排查後才發現，Cloudflare 上原本有一筆泛用 <code>*</code> TXT 記錄。當 DNS 查詢任何不存在的子網域 TXT 時，Cloudflare 都會回傳那筆泛用記錄。這導致公網收信方在驗證 DKIM 時拿到錯誤的 TXT，DKIM 永遠 <code>fail</code>。<strong>將泛用 <code>*</code> TXT 刪除後，DKIM 立刻正常解析！</strong></p>
+    <h3>3. HELO 主機的 SPF 宣告 (<code>SPF_HELO_NONE</code>)</h3>
+    <p>在跑 Mail-Tester 測試時，發現原本的分數是 8.2 / 10，SpamAssassin 扣了 1.8 分，原因之一是 <code>SPF_HELO_NONE</code>。<br />
+    收信伺服器在收到信件時，除了檢查發件網域 <code>33510888.com</code> 的 SPF，也會檢查 <code>HELO</code> 宣告的主機名 <code>mail.33510888.com</code> 是否有 SPF 記錄。<br />
+    解法是在 DNS 為 <code>mail.33510888.com</code> 也補上一筆 TXT <code>v=spf1 a -all</code>。</p>
+    <hr />
+    <h2>四、 最終 DNS 配置與安全性加固</h2>
+    <p>經整治後的 Cloudflare DNS 配置如下：</p>
+    <table class="art-table">
+    <thead>
+    <tr>
+    <th>類型</th>
+    <th>名稱</th>
+    <th>內容</th>
+    <th>說明</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr>
+    <td>A</td>
+    <td><code>mail</code></td>
+    <td><code>61.61.124.88</code></td>
+    <td><strong>必須為灰雲 (DNS only)</strong></td>
+    </tr>
+    <tr>
+    <td>CNAME</td>
+    <td><code>webmail</code> / <code>smtp</code> / <code>imap</code></td>
+    <td><code>mail.33510888.com</code></td>
+    <td>灰雲</td>
+    </tr>
+    <tr>
+    <td>MX</td>
+    <td><code>@</code></td>
+    <td><code>mail.33510888.com</code> (Priority 10)</td>
+    <td></td>
+    </tr>
+    <tr>
+    <td>TXT</td>
+    <td><code>@</code></td>
+    <td><code>v=spf1 ip4:61.61.124.88 -all</code></td>
+    <td>網域主 SPF</td>
+    </tr>
+    <tr>
+    <td>TXT</td>
+    <td><code>mail</code></td>
+    <td><code>v=spf1 a -all</code></td>
+    <td>HELO 主機 SPF</td>
+    </tr>
+    <tr>
+    <td>TXT</td>
+    <td><code>dkim._domainkey</code></td>
+    <td><code>v=DKIM1;k=rsa;t=s;s=email;p=MIIBIj...</code></td>
+    <td>2048-bit DKIM 公鑰</td>
+    </tr>
+    <tr>
+    <td>TXT</td>
+    <td><code>_dmarc</code></td>
+    <td><code>v=DMARC1; p=quarantine; pct=100; adkim=r; aspf=r; fo=1; rua=mailto:postmaster@33510888.com</code></td>
+    <td>DMARC 隔離政策</td>
+    </tr>
+    </tbody>
+    </table>
+    <hr />
+    <h2>五、 實測驗證：Mail-Tester 滿分與 Gmail 250 OK</h2>
+    <h3>1. Mail-Tester 測試</h3>
+    <p>將郵件發送至 Mail-Tester 檢測點，結果取得 <strong>SpamAssassin Clean (分數 -0.2)</strong>，所有認證指標全過：<br />
+    &#8211; SPF: <code>PASS</code><br />
+    &#8211; DKIM: <code>PASS</code> (aligned with <code>d=33510888.com</code>)<br />
+    &#8211; DMARC: <code>PASS</code><br />
+    &#8211; PTR: <code>PASS</code></p>
+    <h3>2. Gmail 實測直進收件匣</h3>
+    <p>透過 Python 以 587 STARTTLS 送出一封包含 HTML 與 Plain Text 雙格式的測試信件至 Gmail（<code>pkjoe03@gmail.com</code>）。</p>
+    <p>檢查 Postfix 的日誌記錄：</p>
+    <pre class="art-console"><code class="language-text">postfix/smtp[833]: Verified TLS connection established to gmail-smtp-in.l.google.com[108.177.125.27]:25: TLSv1.3 with cipher TLS_AES_256_GCM_SHA384
+    postfix/smtp[833]: EBAF267B1C: to=&lt;pkjoe03@gmail.com&gt;, relay=gmail-smtp-in.l.google.com[108.177.125.27]:25, status=sent (250 2.0.0 OK 1796376703 ... - gsmtp)
+    </code></pre>
+    <p>Google 伺服器回傳 <code>250 2.0.0 OK</code>，代表信件無任何阻攔，順利送達 Gmail 收件匣！</p>
+    <hr />
+    <h2>六、 維運與備份自動化</h2>
+    <ol>
+    <li><strong>Let&#8217;s Encrypt 自動續約</strong>：mailcow acme 容器每日自動檢查並維護 HTTPS / SMTP / IMAP TLS 憑證。</li>
+    <li><strong>每日自動備份</strong>：在 <code>/etc/cron.d/mailcow-backup</code> 設定每日凌晨 03:00 執行 <code>backup_and_restore.sh backup all --delete-days 7</code>，保持保留 7 天的全系統備份於 <code>/opt/backup/mailcow</code>。</li>
+    </ol>
+    <p>目前系統已正式上線，Webmail 介面可於 <code>https://mail.33510888.com/SOGo/</code> 登入使用。</p>
+  </div>
+
+  <div class="post-detail-tags">
+    <a href="../posts.html?tag=Linux" class="post-detail-tag">Linux</a>
+    <a href="../posts.html?tag=伺服器" class="post-detail-tag">伺服器</a>
+    <a href="../posts.html?tag=技術" class="post-detail-tag">技術</a>
+    <a href="../posts.html?tag=網路" class="post-detail-tag">網路</a>
+  </div>
+
+  <div class="post-nav">
+    <a href="remote-reinstall-ubuntu-part4.html">
+      <div class="nav-label">← 上一篇</div>
+      <div class="nav-title">沒有 IPMI、沒有序列埠（完結篇）：回收舊系統那天，我把自己唯一的救命繩也刪了</div>
+    </a>
+  </div>
+
+</div>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-col">
+        <h4>Dickens 的生活雜記</h4>
+        <p>記錄生活中的點點滴滴</p>
+      </div>
+      <div class="footer-col">
+        <h4>快速連結</h4>
+        <ul>
+          <li><a href="../index.html">首頁</a></li>
+          <li><a href="../posts.html">所有文章</a></li>
+          <li><a href="../about.html">關於</a></li>
+          <li><a href="../cloud-computers.html">雲電腦</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>主題分類</h4>
+        <ul>
+          <li><a href="../posts.html?tag=技術">技術</a></li>
+          <li><a href="../posts.html?tag=生活">生活</a></li>
+          <li><a href="../posts.html?tag=網路">網路</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>&copy; 2026 Dickens &middot; 用 GitHub Pages 建立</p>
+    </div>
+  </div>
+</footer>
+
+<button class="back-to-top" id="backToTop" aria-label="回到頂部">↑</button>
+
+<script src="../js/main.js"></script>
+<script>
+document.getElementById('currentDate').textContent = new Date().toLocaleDateString('zh-TW', {year:'numeric', month:'long', day:'numeric'});
+</script>
+</body>
+</html>
