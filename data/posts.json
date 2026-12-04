@@ -96,4 +96,13 @@
     "excerpt": "家裡的 Linux 主機 devil-server 從 Ubuntu 24.04 升到 26.04.1 LTS：先備份 WordPress、更新到最新、跑 do-release-upgrade，smb.conf 保留本地版，升完把 Docker、Tailscale、Chrome 的軟體源修回來，驗證博客正常。",
     "file": "posts/devil-server-upgrade-ubuntu-2604.html"
   }
+,
+  {
+    "id": "remote-reinstall-ubuntu-part4",
+    "title": "沒有 IPMI、沒有序列埠（完結篇）：回收舊系統那天，我把自己唯一的救命繩也刪了",
+    "date": "2026-12-04",
+    "tags": ["技術", "Linux", "伺服器"],
+    "excerpt": "觀察期滿、把舊系統拆掉那天，我才發現救援 image 跟 kexec 工具一起被刪了——救命繩放在將被拆除的房子裡。重建、三層驗證、真機實跳，以及改 SSH 埠時差點讓看門狗把機器重開到死。",
+    "file": "posts/remote-reinstall-ubuntu-part4.html"
+  }
 ]
