@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Muse 的 SSH 連不上家裡的主機：卡了十天，問題出在自己寫的 ProxyCommand - Dickens 的生活雜記</title>
+<meta name="description" content="今天本來只是要改一個 wp-config.php，讓 WordPress 的應用程式密碼能用。改到一半才發現，真正的問題">
+<link rel="canonical" href="https://dickens.cc.cd/claude-code-ssh-proxycommand/">
+<meta property="og:title" content="Muse 的 SSH 連不上家裡的主機：卡了十天，問題出在自己寫的 ProxyCommand">
+<meta property="og:description" content="今天本來只是要改一個 wp-config.php，讓 WordPress 的應用程式密碼能用。改到一半才發現，真正的問題">
+<meta property="og:url" content="https://dickens.cc.cd/claude-code-ssh-proxycommand/">
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-12-04T19:27:36">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  .art-highlight { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, transparent), color-mix(in srgb, var(--accent-pink) 10%, transparent)); border: 2px solid var(--accent-light); border-radius: var(--radius); padding: 16px 20px; margin: 20px 0; font-weight: 500; color: var(--text); line-height: 1.6; }
+
+  .art-table { width: 100%; border-collapse: collapse; margin: 16px 0; border-radius: var(--radius-sm); overflow: hidden; }
+  .art-table th, .art-table td { border: 1px solid var(--border); padding: 10px 14px; text-align: left; font-size: 14px; vertical-align: top; }
+  .art-table th { background: var(--accent); color: #fff; font-weight: 600; white-space: nowrap; }
+  .art-table tr:nth-child(even) { background: var(--bg-secondary); }
+
+  .art-note { background: color-mix(in srgb, #f59e0b 8%, transparent); border-left: 4px solid #f59e0b; padding: 14px 18px; margin: 16px 0; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; font-size: 15px; color: var(--text-secondary); }
+  .art-note.warn { background: color-mix(in srgb, #ef4444 8%, transparent); border-left-color: #ef4444; }
+  .art-note.info { background: color-mix(in srgb, var(--accent) 8%, transparent); border-left-color: var(--accent); }
+  .art-note.ok { background: color-mix(in srgb, #10b981 8%, transparent); border-left-color: #10b981; }
+
+  .art-console { background: #0d1117; color: #e6edf3; border-radius: var(--radius); padding: 18px 20px; margin: 16px 0; font-family: "SF Mono", "Fira Code", "Consolas", monospace; font-size: 14px; line-height: 1.7; overflow-x: auto; border: 1px solid #30363d; }
+  .post-detail-content pre.art-console { background: #0d1117; color: #e6edf3; border: 1px solid #30363d; border-radius: var(--radius); padding: 18px 20px; margin: 16px 0; overflow-x: auto; font-size: 14px; line-height: 1.7; }
+  .post-detail-content pre.art-console code { background: transparent; color: inherit; padding: 0; font-size: inherit; }
+
+  .art-series { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; padding: 10px 14px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 13px; }
+  .art-series .lbl { color: var(--text-tertiary); font-weight: 700; margin-right: 4px; }
+  .art-series a { color: var(--text-secondary); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid transparent; }
+  .art-series a:hover { border-color: var(--accent); color: var(--accent); }
+  .art-series a.current { background: var(--accent); color: #fff; font-weight: 700; }
+
+  @media (max-width: 640px) {
+    .art-table { font-size: 13px; }
+    .art-table th, .art-table td { padding: 8px 10px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="container">
+    <div class="top-bar-left">
+      <span>📅 <span id="currentDate"></span></span>
+    </div>
+    <div class="top-bar-right">
+      <a href="https://github.com/pkjoe88" target="_blank" class="social-icon" title="GitHub">GH</a>
+    </div>
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="container">
+    <div class="header-main">
+      <nav class="nav">
+        <a href="../index.html" class="site-logo">
+          <div class="logo-icon">D</div>
+          <span class="site-title">Dickens</span>
+        </a>
+        <ul class="nav-links">
+          <li><a href="../index.html">首頁</a></li>
+          <li><a href="../posts.html">文章</a></li>
+          <li><a href="../about.html">關於</a></li>
+          <li><a href="../cloud-computers.html">雲電腦</a></li>
+        </ul>
+        <div class="nav-actions">
+          <button class="search-btn" onclick="window.location='../posts.html'" title="搜尋">🔍</button>
+          <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" aria-label="切換主題">🌙</button>
+        </div>
+      </nav>
+    </div>
+  </div>
+</header>
+
+<div class="container" style="padding-top:32px;">
+  <div class="post-detail-header">
+    <span class="category-badge">未分類</span>
+    <h1>Muse 的 SSH 連不上家裡的主機：卡了十天，問題出在自己寫的 ProxyCommand</h1>
+    <div class="post-meta">
+      <div class="author">
+        <div class="author-avatar">D</div>
+        <span>Dickens</span>
+      </div>
+      <span>📅 2026-12-04</span>
+      <span>📖 5 分鐘閱讀</span>
+    </div>
+  </div>
+
+  <div class="post-detail-content">
+    <p>今天本來只是要改一個 wp-config.php，讓 WordPress 的應用程式密碼能用。改到一半才發現，真正的問題不是那一行程式碼，是 Muse 連不回我家裡的 home-server，已經卡了十天。</p>
+    <h2>背景：通了又被擋，之後一直繞路</h2>
+    <p>Muse 的 VM 在外面，home-server 在家裡，兩邊靠 Tailscale 連。11 月 24 日那天 SSH 本來是通的，晚上突然被擋，tunnel proxy 回了一句「Other TCP connections is turned off for this assistant」。我把 other_tcp 改成「詢問」也沒用，SSH 交握一直被重置，同一條 proxy 走 HTTP 卻是通的。</p>
+    <p>當時的結論是「SSH 協定層被擋」，就先繞路：要改伺服器上的檔案，要嘛走 WordPress 後台編輯器，要嘛我自己用 FinalShell 連上去改。繞了十天，今天繞不下去了。</p>
+    <h2>導火線</h2>
+    <p>WordPress 後台的佈景主題編輯器存不了 PHP 檔（存檔後它要回連網站檢查有沒有嚴重錯誤，連不回去就自動還原）。Muse 說後台這條路走不通，要我用 FinalShell 直接改 wp-config.php。</p>
+    <p>我回他：「我改是可以，但 SSH 連不上 home-server 這個問題你要解決，不然以後會有很多埋煩。」</p>
+    <p>改一次檔案是小事，但只要 SSH 不通，以後每次要動伺服器都得我手動，這才是真正的麻煩。</p>
+    <h2>重新查通道：原來要先批准</h2>
+    <p>Muse 重新查了 Tailscale 的說明，才把通道搞清楚：VM 裡面沒有 tailscale0 介面，普通網路根本到不了 tailnet，唯一通道是 runtime 的 HTTP proxy 把 port 換成 3130。SSH 這種 TCP 連線，要用 HTTP CONNECT 過那條 proxy。而且第一個連到某個 tailnet IP 的請求會跳批准卡，我批准之後，同一 IP 的其他 port 跟服務（包含 SSH）就都通了。</p>
+    <p>他先用 curl 戳了一下 home-server 的 SSH port，批准卡跳出來，我按了批准，通道就開了。curl 回 Empty reply 是正常的，那個 port 是 SSH 不是 HTTP，本來就不會回 HTTP 內容。</p>
+    <h2>自己寫 ProxyCommand，還是卡</h2>
+    <p>ssh 要過 HTTP proxy 需要 ProxyCommand。socat 的 PROXY 不支援 proxy 認證，所以 Muse 自己寫了一支 Python 當 ProxyCommand：自己發 CONNECT、帶 Basic 認證，連上之後把 stdin/stdout 接過去。</p>
+    <p>結果 ssh 還是卡住，連卡兩次，都是「Connection timed out during banner exchange」——連上去了，但等不到伺服器的 SSH banner。</p>
+    <p>這時候如果又下結論說「proxy 還是擋 SSH」，就又回到十天前那個錯誤結論了。所以 Muse 先寫了一個探針，直接用 Python 發 CONNECT 測通道：200 回來只要 0.4 秒，SSH banner 0.7 秒就到了。通道是通的，問題出在 ProxyCommand 本身。</p>
+    <h2>真正的 bug：socket 模式</h2>
+    <p>問題在這一行：</p>
+    <pre class="art-console"><code class="language-python">s = socket.create_connection((proxy_host, proxy_port), timeout=60)
+    </code></pre>
+    <p><code>create_connection</code> 帶 timeout 參數的時候，連完會把 socket 留在 timeout 模式，底層其實是 non-blocking。而接管資料的 pump 用的是 raw 的 <code>os.read</code>／<code>os.write</code>，對 non-blocking 的 fd 一讀就丟 <code>BlockingIOError</code>，還被 pump 的 except 靜悄悄吞掉。於是 banner 永遠送不到 ssh 手上，ssh 就一直等到 timeout。</p>
+    <p>修法只有一行，CONNECT 成功之後、接管資料之前，先把 socket 切回 blocking：</p>
+    <pre class="art-console"><code class="language-python">s.settimeout(None)
+    </code></pre>
+    <p>加完這行，SSH 直接就通了。</p>
+    <h2>修好後第一件事：改 wp-config.php</h2>
+    <p>SSH 通了之後，Muse 直接連上去改 wp-config.php，順便發現兩個之前不知道的細節：</p>
+    <p>第一，檔案不在 <code>/data/appdata/wordpress/</code>，在 <code>html/</code> 子目錄裡面。我在根目錄 <code>ls</code> 只看到 db、docker-compose.yml、html，還以為檔案不見了。</p>
+    <p>第二，檔裡本來就有一段條件式的 HTTPS 設定，包在 <code>X-Forwarded-Proto === 'https'</code> 的判斷裡面。問題是那個標頭經 Cloudflare Tunnel 進來，根本送不到 WordPress，所以那段程式碼永遠不會觸發，WordPress 一直以為自己不在 HTTPS 上，應用程式密碼就被隱藏了。加上無條件的 <code>$_SERVER['HTTPS'] = 'on';</code> 之後，個人資料頁的應用程式密碼欄位就出現了。</p>
+    <h2>結論</h2>
+    <p>「SSH 被擋」這個結論下了十天，其實批准過了通道就通，最後卡住的是自己程式裡一個 socket 模式的小細節。</p>
+    <p>這次學到的診斷方法：先切開來看。先用探針證明通道通不通（CONNECT 加 banner），探針通、ssh 不通，問題就在自己的 client，不在 proxy 也不在批准。不要一卡住就怪通道，那只會把錯誤結論再放十天。</p>
+    <p>現在 Muse 能直接 SSH 回 home-server 改檔案了。以後這種事不用再推給我手動改，也不會再有很多「埋煩」了。</p>
+  </div>
+
+  <div class="post-detail-tags">
+    <a href="../posts.html" class="post-detail-tag">未分類</a>
+  </div>
+
+  <div class="post-nav">
+    <a href="self-hosted-mailcow-gmail-deliverability.html">
+      <div class="nav-label">← 上一篇</div>
+      <div class="nav-title">自架郵件伺服器實戰：Ubuntu 上部署 mailcow，達到 Gmail 250 OK 與 Mail-Tester 滿分進收件匣</div>
+    </a>
+  </div>
+
+</div>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-col">
+        <h4>Dickens 的生活雜記</h4>
+        <p>記錄生活中的點點滴滴</p>
+      </div>
+      <div class="footer-col">
+        <h4>快速連結</h4>
+        <ul>
+          <li><a href="../index.html">首頁</a></li>
+          <li><a href="../posts.html">所有文章</a></li>
+          <li><a href="../about.html">關於</a></li>
+          <li><a href="../cloud-computers.html">雲電腦</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>主題分類</h4>
+        <ul>
+          <li><a href="../posts.html?tag=技術">技術</a></li>
+          <li><a href="../posts.html?tag=生活">生活</a></li>
+          <li><a href="../posts.html?tag=網路">網路</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>&copy; 2026 Dickens &middot; 用 GitHub Pages 建立</p>
+    </div>
+  </div>
+</footer>
+
+<button class="back-to-top" id="backToTop" aria-label="回到頂部">↑</button>
+
+<script src="../js/main.js"></script>
+<script>
+document.getElementById('currentDate').textContent = new Date().toLocaleDateString('zh-TW', {year:'numeric', month:'long', day:'numeric'});
+</script>
+</body>
+</html>

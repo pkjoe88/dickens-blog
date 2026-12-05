@@ -80,20 +80,20 @@
     "file": "posts/github-blog-waline-comments.html"
   },
   {
-    "id": "devil-server-ssh-key-finalshell",
-    "title": "家裡 Linux 主機 devil-server 改用金鑰登入：FinalShell 設定記錄",
+    "id": "linux-ssh-key-finalshell",
+    "title": "家裡 Linux 主機改用金鑰登入：FinalShell 設定記錄",
     "date": "2026-11-24",
-    "tags": ["技術", "Linux", "伺服器"],
-    "excerpt": "事情從 Muse 連不進家裡的 Linux 主機開始：遠端桌面它進不去，出站 22 port 又被擋，改走 Tailscale 加專用金鑰打通 SSH；下午 FinalShell 密碼登不進去，一查是 sshd 只接受金鑰，改用 RSA 金鑰登入，圖形桌面用 RustDesk。",
-    "file": "posts/devil-server-ssh-key-finalshell.html"
+    "tags": ["Linux", "伺服器", "技術"],
+    "excerpt": "家裡有一台 Linux 主機 home-server（Ubuntu），HiNet 固定 IP 203.0.113.112",
+    "file": "posts/linux-ssh-key-finalshell.html"
   },
   {
-    "id": "devil-server-upgrade-ubuntu-2604",
-    "title": "devil-server 從 Ubuntu 24.04 升上 26.04.1 LTS：升級過程記錄",
+    "id": "ubuntu-2604-upgrade",
+    "title": "家裡主機從 Ubuntu 24.04 升上 26.04.1 LTS：升級過程記錄",
     "date": "2026-11-26",
-    "tags": ["技術", "Linux", "伺服器"],
-    "excerpt": "家裡的 Linux 主機 devil-server 從 Ubuntu 24.04 升到 26.04.1 LTS：先備份 WordPress、更新到最新、跑 do-release-upgrade，smb.conf 保留本地版，升完把 Docker、Tailscale、Chrome 的軟體源修回來，驗證博客正常。",
-    "file": "posts/devil-server-upgrade-ubuntu-2604.html"
+    "tags": ["Linux", "伺服器", "技術"],
+    "excerpt": "家裡的 Linux 主機 home-server（Ubuntu 24.04）今天升上 26.04.1 LTS。26.04",
+    "file": "posts/ubuntu-2604-upgrade.html"
   },
   {
     "id": "remote-reinstall-ubuntu-part4",
@@ -104,11 +104,19 @@
     "file": "posts/remote-reinstall-ubuntu-part4.html"
   },
   {
-    "id": "%e8%87%aa%e6%9e%b6%e9%83%b5%e4%bb%b6%e4%bc%ba%e6%9c%8d%e5%99%a8%e5%af%a6%e6%88%b0%ef%bc%9asau0-ubuntu-%e4%b8%8a%e9%83%a8%e7%bd%b2-mailcow%ef%bc%8c%e9%81%94%e5%88%b0-gmail-250-ok-%e8%88%87-mail-tester",
+    "id": "self-hosted-mailcow-gmail-deliverability",
     "title": "自架郵件伺服器實戰：Ubuntu 上部署 mailcow，達到 Gmail 250 OK 與 Mail-Tester 滿分進收件匣",
     "date": "2026-12-04",
     "tags": ["Linux", "伺服器", "技術", "網路"],
-    "excerpt": "最近在 SAU0（iEi Ubuntu 26.04，20 核 CPU / 31GB RAM）上把原本混亂的郵件網域 33",
-    "file": "posts/%e8%87%aa%e6%9e%b6%e9%83%b5%e4%bb%b6%e4%bc%ba%e6%9c%8d%e5%99%a8%e5%af%a6%e6%88%b0%ef%bc%9asau0-ubuntu-%e4%b8%8a%e9%83%a8%e7%bd%b2-mailcow%ef%bc%8c%e9%81%94%e5%88%b0-gmail-250-ok-%e8%88%87-mail-tester.html"
+    "excerpt": "最近在自架伺服器（iEi Ubuntu 26.04，20 核 CPU / 31GB RAM）上把原本混亂的郵件網域重新整",
+    "file": "posts/self-hosted-mailcow-gmail-deliverability.html"
+  },
+  {
+    "id": "claude-code-ssh-proxycommand",
+    "title": "Muse 的 SSH 連不上家裡的主機：卡了十天，問題出在自己寫的 ProxyCommand",
+    "date": "2026-12-04",
+    "tags": [],
+    "excerpt": "今天本來只是要改一個 wp-config.php，讓 WordPress 的應用程式密碼能用。改到一半才發現，真正的問題",
+    "file": "posts/claude-code-ssh-proxycommand.html"
   }
 ]

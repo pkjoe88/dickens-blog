@@ -4,13 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>沒有 IPMI、沒有序列埠（完結篇）：回收舊系統那天，我把自己唯一的救命繩也刪了 - Dickens 的生活雜記</title>
-<meta name="description" content="接續下篇：觀察期滿、把舊系統拆掉那天，我才發現救援 image 跟 kexec 工具一起被刪了——救命繩放在將被拆除的房子裡。這篇是重建、三層驗證、真機實跳，以及改 SSH 埠時差點讓看門狗把機器重開到死。">
+<meta name="description" content="觀察期滿、把舊系統拆掉那天，我才發現救援 image 跟 kexec 工具一起被刪了——救命繩放在將被拆除的房子裡。重建、三層驗證、真機實跳，以及改 SSH 埠時差點讓看門狗把機器重開到死。">
+<link rel="canonical" href="https://dickens.cc.cd/remote-reinstall-ubuntu-part4/">
+<meta property="og:title" content="沒有 IPMI、沒有序列埠（完結篇）：回收舊系統那天，我把自己唯一的救命繩也刪了">
+<meta property="og:description" content="觀察期滿、把舊系統拆掉那天，我才發現救援 image 跟 kexec 工具一起被刪了——救命繩放在將被拆除的房子裡。重建、三層驗證、真機實跳，以及改 SSH 埠時差點讓看門狗把機器重開到死。">
+<meta property="og:url" content="https://dickens.cc.cd/remote-reinstall-ubuntu-part4/">
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-12-04T11:06:12">
 <link rel="stylesheet" href="../css/style.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
-  /* Article-specific styles */
   .art-highlight { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, transparent), color-mix(in srgb, var(--accent-pink) 10%, transparent)); border: 2px solid var(--accent-light); border-radius: var(--radius); padding: 16px 20px; margin: 20px 0; font-weight: 500; color: var(--text); line-height: 1.6; }
 
   .art-table { width: 100%; border-collapse: collapse; margin: 16px 0; border-radius: var(--radius-sm); overflow: hidden; }
@@ -23,23 +28,9 @@
   .art-note.info { background: color-mix(in srgb, var(--accent) 8%, transparent); border-left-color: var(--accent); }
   .art-note.ok { background: color-mix(in srgb, #10b981 8%, transparent); border-left-color: #10b981; }
 
-  .art-step { display: flex; align-items: center; gap: 12px; margin: 32px 0 14px; }
-  .art-step-num { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--bg-gradient); color: #fff; font-weight: 800; font-size: 16px; flex-shrink: 0; box-shadow: 0 4px 12px rgba(124,92,255,0.3); }
-  .art-step h2 { font-size: 24px; font-weight: 800; color: var(--text); margin: 0; }
-
   .art-console { background: #0d1117; color: #e6edf3; border-radius: var(--radius); padding: 18px 20px; margin: 16px 0; font-family: "SF Mono", "Fira Code", "Consolas", monospace; font-size: 14px; line-height: 1.7; overflow-x: auto; border: 1px solid #30363d; }
-  .art-console .cmt { color: #8b949e; }
-  .art-console .cmd { color: #7ee787; }
-  .art-console .out { color: #e6edf3; }
-  .art-console .warn { color: #ffa657; }
-
-  .art-bad-good { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
-  .art-bad-good > div { border-radius: var(--radius-sm); padding: 16px; font-size: 14px; line-height: 1.6; }
-  .art-bad-good .bad { background: color-mix(in srgb, #ef4444 8%, transparent); border: 1px solid color-mix(in srgb, #ef4444 30%, transparent); }
-  .art-bad-good .good { background: color-mix(in srgb, #10b981 8%, transparent); border: 1px solid color-mix(in srgb, #10b981 30%, transparent); }
-  .art-bad-good .badge { font-size: 12px; font-weight: 700; display: inline-block; padding: 2px 10px; border-radius: 12px; margin-bottom: 8px; color: #fff; }
-  .art-bad-good .bad .badge { background: #ef4444; }
-  .art-bad-good .good .badge { background: #10b981; }
+  .post-detail-content pre.art-console { background: #0d1117; color: #e6edf3; border: 1px solid #30363d; border-radius: var(--radius); padding: 18px 20px; margin: 16px 0; overflow-x: auto; font-size: 14px; line-height: 1.7; }
+  .post-detail-content pre.art-console code { background: transparent; color: inherit; padding: 0; font-size: inherit; }
 
   .art-series { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; padding: 10px 14px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 13px; }
   .art-series .lbl { color: var(--text-tertiary); font-weight: 700; margin-right: 4px; }
@@ -48,7 +39,6 @@
   .art-series a.current { background: var(--accent); color: #fff; font-weight: 700; }
 
   @media (max-width: 640px) {
-    .art-bad-good { grid-template-columns: 1fr; }
     .art-table { font-size: 13px; }
     .art-table th, .art-table td { padding: 8px 10px; }
   }
@@ -56,7 +46,6 @@
 </head>
 <body>
 
-<!-- Top Bar -->
 <div class="top-bar">
   <div class="container">
     <div class="top-bar-left">
@@ -68,7 +57,6 @@
   </div>
 </div>
 
-<!-- Header -->
 <header class="site-header">
   <div class="container">
     <div class="header-main">
@@ -92,10 +80,9 @@
   </div>
 </header>
 
-<!-- Post Header -->
 <div class="container" style="padding-top:32px;">
   <div class="post-detail-header">
-    <span class="category-badge">技術</span>
+    <span class="category-badge">Linux</span>
     <h1>沒有 IPMI、沒有序列埠（完結篇）：回收舊系統那天，我把自己唯一的救命繩也刪了</h1>
     <div class="post-meta">
       <div class="author">
@@ -103,263 +90,194 @@
         <span>Dickens</span>
       </div>
       <span>📅 2026-12-04</span>
-      <span>📖 12 分鐘閱讀</span>
+      <span>📖 10 分鐘閱讀</span>
     </div>
   </div>
 
-  <div class="art-series">
-    <span class="lbl">本系列 4 篇</span>
-    <a href="remote-reinstall-ubuntu.html">上｜為什麼不能直接重開與 RAM 救援</a>
-    <a href="remote-reinstall-ubuntu-part2.html">中｜縮 LVM、debootstrap 與第一次開機</a>
-    <a href="remote-reinstall-ubuntu-part3.html">下｜四層退路與八次演練</a>
-    <a href="remote-reinstall-ubuntu-part4.html" class="current">完結篇｜拆掉舊系統與重建救命繩</a>
-  </div>
-
-  <!-- Content -->
   <div class="post-detail-content">
+    <blockquote class="art-note info">
+    <p><strong>本系列四篇</strong>：<a href="https://dickens.cc.cd/remote-reinstall-ubuntu/">上｜為什麼不能直接重開與 RAM 救援</a>・<a href="https://dickens.cc.cd/remote-reinstall-ubuntu-part2/">中｜縮 LVM、debootstrap 與第一次開機</a>・<a href="https://dickens.cc.cd/remote-reinstall-ubuntu-part3/">下｜四層退路與八次演練</a>・<strong>完結篇（本篇）</strong></p>
+    </blockquote>
     <p><strong>接續下篇</strong>：11/20 觀察期開始，14 天後（12/03）期滿 14/14。這篇是這個系列的最後一段——把舊系統拆掉，讓新系統完全接手。</p>
-
     <p>結果同一天我發現一件事：<strong>這 14 天我一直以為存在的那條救命繩，其實在拆房子的時候被我自己一起刪掉了。</strong></p>
-
     <p>而且不是「壞掉」，是「連工具都不在了」。這篇就從這裡開始寫。</p>
-
-    <div class="art-step">
-      <div class="art-step-num">🧱</div>
-      <h2>收尾的第一步，不是拆舊系統</h2>
-    </div>
-
+    <h2>收尾的第一步，不是拆舊系統</h2>
     <p>直覺會想「觀察期滿了，那就把舊的刪一刪、空間收回來」。但對一台沒有 console 的機器，順序反了就是自殺。</p>
-
     <p>問題在 <code>/boot</code>。舊系統的 <code>/boot</code> 是獨立分割區（<code>nvme0n1p2</code>，2.0G），新系統的 <code>/boot</code> 只是自己 LV 上的一個目錄。如果先刪舊系統，那顆分割區上的核心與 <code>grub.cfg</code> 就沒人維護了——下次 <code>apt upgrade</code> 裝新核心，你會發現它不知道該裝到哪。</p>
-
     <p>所以第一步是「讓新系統證明它接管得了 <code>/boot</code>」，而不是「把舊系統刪掉」：</p>
-
     <ol>
-      <li>把 <code>nvme0n1p2</code> 掛成新系統的 <code>/boot</code>（順帶把 ESP <code>nvme0n1p1</code> 掛到 <code>/boot/efi</code>）</li>
-      <li>裝 <code>grub-efi-amd64</code>、<code>grub-efi-amd64-signed</code>、<code>shim-signed</code></li>
-      <li><code>grub-install --efi-directory=/boot/efi --bootloader-id=ubuntu</code></li>
-      <li><code>update-grub</code>，再跑 <code>grub-script-check</code> 確認語法</li>
-      <li>真的重開一次，看它是不是從新的 <code>/boot</code> 起來</li>
+    <li>把 <code>nvme0n1p2</code> 掛成新系統的 <code>/boot</code>（順帶把 ESP <code>nvme0n1p1</code> 掛到 <code>/boot/efi</code>）</li>
+    <li>裝 <code>grub-efi-amd64</code>、<code>grub-efi-amd64-signed</code>、<code>shim-signed</code></li>
+    <li><code>grub-install --efi-directory=/boot/efi --bootloader-id=ubuntu</code></li>
+    <li><code>update-grub</code>，再跑 <code>grub-script-check</code> 確認語法</li>
+    <li>真的重開一次，看它是不是從新的 <code>/boot</code> 起來</li>
     </ol>
-
     <p>重開後的四個證據：</p>
-
     <table class="art-table">
-      <tr><th>檢查</th><th>結果</th></tr>
-      <tr><td><code>/boot</code> 掛在哪</td><td><code>nvme0n1p2</code> ✅</td></tr>
-      <tr><td>核心命令列</td><td><code>root=UUID=b43d0383… ro panic=10</code> ✅</td></tr>
-      <tr><td>45 秒後 <code>sau_try1</code></td><td>已被清掉（＝系統自己證明活著）✅</td></tr>
-      <tr><td>failed units</td><td>0 ✅</td></tr>
+    <thead>
+    <tr>
+    <th>檢查</th>
+    <th>結果</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr>
+    <td><code>/boot</code> 掛在哪</td>
+    <td><code>nvme0n1p2</code> ✅</td>
+    </tr>
+    <tr>
+    <td>核心命令列</td>
+    <td><code>root=UUID=b43d0383… ro panic=10</code> ✅</td>
+    </tr>
+    <tr>
+    <td>45 秒後 <code>try1</code></td>
+    <td>已被清掉（＝系統自己證明活著）✅</td>
+    </tr>
+    <tr>
+    <td>failed units</td>
+    <td>0 ✅</td>
+    </tr>
+    </tbody>
     </table>
-
     <p>到這裡為止，<strong>舊系統還在</strong>。這是刻意留的：萬一新系統搬 <code>/boot</code> 搬出問題，我還能退回舊系統，因為它的核心與 initrd 都還躺在那顆分割區上。</p>
-
-    <div class="art-step">
-      <div class="art-step-num">♻</div>
-      <h2>拆掉之前，先給自己一次「後悔的機會」</h2>
-    </div>
-
+    <h2>拆掉之前，先給自己一次「後悔的機會」</h2>
     <p>確認新系統接手 <code>/boot</code> 沒問題後，才進到第二步：</p>
-
     <ol>
-      <li>把 <code>custom.cfg</code> 改成 v2：拿掉「退回舊系統」的分支與重試鏈。舊系統都要沒了，留著只會指向不存在的東西</li>
-      <li>舊核心檔案先改名成 <code>*-old</code>，不直接刪</li>
-      <li>再重開一次。這次驗證的是「沒有舊系統分支，它還開得起來嗎」</li>
-      <li>開得起來，才真的刪 <code>*-old</code></li>
-      <li><code>update-grub</code>，然後 <code>grep</code> 舊 LV 的 UUID（<code>57a0be36…</code>）在 <code>grub.cfg</code> 與 <code>custom.cfg</code> 裡的出現次數必須是 <strong>0</strong></li>
-      <li><code>lvremove -y /dev/ubuntu-vg/ubuntu-lv</code></li>
-      <li>最後再重開一次</li>
+    <li>把 <code>custom.cfg</code> 改成 v2：拿掉「退回舊系統」的分支與重試鏈。舊系統都要沒了，留著只會指向不存在的東西</li>
+    <li>舊核心檔案先改名成 <code>*-old</code>，不直接刪</li>
+    <li>再重開一次。這次驗證的是「沒有舊系統分支，它還開得起來嗎」</li>
+    <li>開得起來，才真的刪 <code>*-old</code></li>
+    <li><code>update-grub</code>，然後 <code>grep</code> 舊 LV 的 UUID（<code>57a0be36…</code>）在 <code>grub.cfg</code> 與 <code>custom.cfg</code> 裡的出現次數必須是 <strong>0</strong></li>
+    <li><code>lvremove -y /dev/ubuntu-vg/ubuntu-lv</code></li>
+    <li>最後再重開一次</li>
     </ol>
-
     <p>為什麼要分成兩次重開？因為中間那一次，是<strong>最後一次「還有第二個系統可以退」的機會</strong>。過了 <code>lvremove</code> 就沒有了。</p>
-
     <p>最後的狀態：<code>/</code> = <code>ubuntu--vg-newroot</code>（200G）、<code>/boot</code> = <code>nvme0n1p2</code>、<code>/boot/efi</code> = <code>nvme0n1p1</code>、<code>VFree</code> = <strong>728.46g</strong>。</p>
-
-    <div class="art-step">
-      <div class="art-step-num">🪢</div>
-      <h2>然後我發現：救命繩不見了</h2>
-    </div>
-
+    <h2>然後我發現：救命繩不見了</h2>
     <p>拆完當天，我照慣例跑一次「重灌機制」檢查。這是我自己寫的檢查腳本，結果：</p>
-
-    <div class="art-console">
-<span class="cmt">--- 檢查輸出 ---</span>
-<span class="out">--- kexec 檢查 ---</span>
-<span class="warn">kexec: NOT_INSTALLED</span>
-<span class="out">--- 救援 image ---</span>
-<span class="warn">NO /root/rescue</span>
-<span class="warn">GZIP_FAIL</span>
-</div>
-
+    <pre class="art-console"><code class="language-text">--- kexec 檢查 ---
+    kexec: NOT_INSTALLED
+    --- 救援 image ---
+    NO /root/rescue
+    GZIP_FAIL
+    </code></pre>
     <p>兩件事同時發生：</p>
-
     <ul>
-      <li>救援 image 原本放在 <code>/root/rescue/</code>，而 <code>/root</code> 就在<strong>剛被 <code>lvremove</code> 的舊 LV 上</strong></li>
-      <li>新系統是最小安裝，<code>kexec-tools</code>、<code>cpio</code>、<code>zstd</code>、<code>dropbear-bin</code>、<code>debootstrap</code>、<code>sgdisk</code> <strong>全部沒有</strong></li>
+    <li>救援 image 原本放在 <code>/root/rescue/</code>，而 <code>/root</code> 就在<strong>剛被 <code>lvremove</code> 的舊 LV 上</strong></li>
+    <li>新系統是最小安裝，<code>kexec-tools</code>、<code>cpio</code>、<code>zstd</code>、<code>dropbear-bin</code>、<code>debootstrap</code>、<code>sgdisk</code> <strong>全部沒有</strong></li>
     </ul>
-
     <p>也就是說，就算 image 還在，也載不進 kernel；更別說重裝系統。整個「遠端重灌」的能力，在收尾的這一天正式歸零。</p>
-
-    <div class="art-note warn">
-      😅 最諷刺的是：前一篇才剛寫完「四層自動退路」，結果真正的救命繩被我放在<strong>將被拆除的房子裡</strong>。
-    </div>
-
-    <div class="art-step">
-      <div class="art-step-num">🧪</div>
-      <h2>重建，但不准只驗「檔案存在」</h2>
-    </div>
-
+    <p>而最諷刺的是：前一篇才剛寫完「四層自動退路」，結果真正的救命繩被我放在<strong>將被拆除的房子裡</strong>。</p>
+    <h2>重建，但不准只驗「檔案存在」</h2>
     <p>重做的時候改了兩件事。</p>
-
-    <p><strong>第一，位置。</strong>改放 <code>/var/lib/sau0-rescue/rescue-v2.cpio.gz</code>（目錄 755、檔案 644）。為什麼不是 <code>/root</code>？因為 <code>/root</code> 是 700，我每天的監控腳本是用非特權帳號去 <code>stat</code> 這個檔案，永遠得到 0——看起來就像「沒有救援 image」。這個假陰性誤導了我一次，所以換到讀得到的地方。</p>
-
-    <p><strong>第二，驗證。</strong>「檔案存在」不算修好，我做了三層：</p>
-
+    <p>第一，位置。改放 <code>/var/lib/rescue/rescue-v2.cpio.gz</code>（目錄 755、檔案 644）。為什麼不是 <code>/root</code>？因為 <code>/root</code> 是 700，我每天的監控腳本是用非特權帳號去 <code>stat</code> 這個檔案，永遠得到 0——看起來就像「沒有救援 image」。這個假陰性誤導了我一次，所以換到讀得到的地方。</p>
+    <p>第二，驗證。<strong>「檔案存在」不算修好</strong>，我做了三層：</p>
     <table class="art-table">
-      <tr><th>層</th><th>方法</th><th>結果</th></tr>
-      <tr>
-        <td>靜態</td>
-        <td><code>zstd -t</code>、解開後比對 <code>/init</code> 的 sha256、<code>/etc/passwd</code> 裡 <code>devil-em</code> 是否映射成 uid 0、<code>/sbin/{e2fsck,lvm,dropbear}</code> 是否存在</td>
-        <td>通過</td>
-      </tr>
-      <tr>
-        <td>端到端登入</td>
-        <td>解到 <code>/tmp/rcv</code>、bind <code>/dev /proc /sys</code>、<code>chroot</code> 起 <code>dropbear :2229</code>，再用<strong>真密碼</strong>從我這邊 SSH 登入</td>
-        <td>登入成功</td>
-      </tr>
-      <tr>
-        <td>kexec 預載</td>
-        <td><code>kexec -l … --initrd=rescue-v2.cpio.gz</code> 後看 <code>/sys/kernel/kexec_loaded</code>，再 <code>kexec -u</code> 卸載</td>
-        <td><code>1</code> → <code>0</code>，機器不受影響</td>
-      </tr>
+    <thead>
+    <tr>
+    <th>層</th>
+    <th>方法</th>
+    <th>結果</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr>
+    <td>靜態</td>
+    <td><code>zstd -t</code>、解開後比對 <code>/init</code> 的 sha256、<code>/etc/passwd</code> 裡 <code>user</code> 是否映射成 uid 0、<code>/sbin/{e2fsck,lvm,dropbear}</code> 是否存在</td>
+    <td>通過</td>
+    </tr>
+    <tr>
+    <td>端到端登入</td>
+    <td>解到 <code>/tmp/rcv</code>、bind <code>/dev /proc /sys</code>、<code>chroot</code> 起 <code>dropbear :2229</code>，再用<strong>真密碼</strong>從我這邊 SSH 登入</td>
+    <td>登入成功</td>
+    </tr>
+    <tr>
+    <td>kexec 預載</td>
+    <td><code>kexec -l … --initrd=rescue-v2.cpio.gz</code> 後看 <code>/sys/kernel/kexec_loaded</code>，再 <code>kexec -u</code> 卸載</td>
+    <td><code>1</code> → <code>0</code>，機器不受影響</td>
+    </tr>
+    </tbody>
     </table>
-
     <p>第二層最容易被跳過，但它才是「進得去」的證明。第三層則是「載得進 kernel」的證明——這兩個都不成立的話，前面那個 72MB 的檔案只是佔空間。</p>
-
-    <div class="art-step">
-      <div class="art-step-num">🚀</div>
-      <h2>真的跳一次：五鐵證</h2>
-    </div>
-
+    <h2>真的跳一次：五鐵證</h2>
     <p>預載成功仍然不等於「進去以後能上網」。所以我排了一次完整的實跳：</p>
-
     <ul>
-      <li><code>kexec -e</code> 之後 SSH 立刻斷線，<strong>20 秒內</strong>救援的 SSH 就回來了</li>
-      <li>進去以後確認五件事：
-        <ul>
-          <li><code>PID1_EXE=/usr/bin/busybox</code>、<code>CMDLINE=rdinit=/init panic=10 console=tty0</code> → 這是我的 <code>/init</code>，不是硬碟上的系統</li>
-          <li><code>RESCUE_MARK=2</code>、<code>UID=0</code>、<code>HOME=/root</code> → 進去就是 root</li>
-          <li><strong>沒有 <code>/boot</code></strong> → 確認沒有誤掛到硬碟</li>
-          <li><code>enp2s0</code> 拿到 <code>61.61.124.88/28</code>、<code>default via 61.61.124.81</code> → 網路通了</li>
-          <li><code>lvm lvs</code> 只看得到 <code>newroot 200.00g</code> → 只是「看得到」，沒有動任何東西</li>
-        </ul>
-      </li>
-      <li>然後 <code>reboot -f</code>，<strong>40 秒</strong>回到新系統：<code>newroot</code>、<code>7.0.0-15</code>、<code>/boot</code> = p2、<code>kexec_loaded=0</code>、failed 0</li>
+    <li><code>kexec -e</code> 之後 SSH 立刻斷線，<strong>20 秒內</strong>救援的 SSH 就回來了</li>
+    <li>進去以後確認五件事：</li>
+    <li><code>PID1_EXE=/usr/bin/busybox</code>、<code>CMDLINE=rdinit=/init panic=10 console=tty0</code> → 這是我的 <code>/init</code>，不是硬碟上的系統</li>
+    <li><code>RESCUE_MARK=2</code>、<code>UID=0</code>、<code>HOME=/root</code> → 進去就是 root</li>
+    <li><strong>沒有 <code>/boot</code></strong> → 確認沒有誤掛到硬碟</li>
+    <li><code>enp2s0</code> 拿到 <code>203.0.113.88/28</code>、<code>default via 203.0.113.81</code> → 網路通了</li>
+    <li><code>lvm lvs</code> 只看得到 <code>newroot 200.00g</code> → 只是「看得到」，沒有動任何東西</li>
+    <li>然後 <code>reboot -f</code>，<strong>40 秒</strong>回到新系統：<code>newroot</code>、<code>7.0.0-15</code>、<code>/boot</code> = p2、<code>kexec_loaded=0</code>、failed 0</li>
     </ul>
-
-    <div class="art-note info">
-      💡 兩個意外發現：這版 image 有 udev，所以網卡叫 <code>enp2s0</code>（第一版救援是 <code>eth0</code>，寫死 <code>eth0</code> 的腳本會直接失聯）；救援裡<strong>沒有 <code>sftp-server</code>、也沒有 <code>base64</code></strong>，所以工具改成從 stdin 把腳本送進去（<code>cat &gt; /tmp/x &amp;&amp; sh /tmp/x</code>）。
-    </div>
-
-    <div class="art-step">
-      <div class="art-step-num">🔐</div>
-      <h2>順手把 SSH 從 22 搬走，然後差點讓機器無限重開</h2>
-    </div>
-
+    <p>兩個意外發現：這版 image 有 udev，所以網卡叫 <code>enp2s0</code>（第一版救援是 <code>eth0</code>，寫死 <code>eth0</code> 的腳本會直接失聯）；救援裡<strong>沒有 <code>sftp-server</code>、也沒有 <code>base64</code></strong>，所以工具改成從 stdin 把腳本送進去（<code>cat &gt; /tmp/x &amp;&amp; sh /tmp/x</code>）。</p>
+    <h2>順手把 SSH 從 22 搬走，然後差點讓機器無限重開</h2>
     <p>收尾清單上還有一項：22 埠掛在公網、只靠密碼，這是整台機器最大的風險。改成金鑰 + 非標準埠。</p>
-
     <p>金鑰的順序是「先裝、先驗、才關密碼」，關之前掛一個 10 分鐘後自動還原的計時器：</p>
-
-    <div class="art-console">
-<span class="cmd">systemd-run --on-active=600 --unit=sau0-ssh-rollback \</span>
-<span class="cmd">  /bin/sh -c 'cp -f 備份 /etc/ssh/sshd_config.d/10-sau0.conf; systemctl reload ssh'</span>
-</div>
-
+    <pre class="art-console"><code class="language-bash">systemd-run --on-active=600 --unit=ssh-rollback \
+    /bin/sh -c 'cp -f 備份 /etc/ssh/sshd_config.d/10-ssh.conf; systemctl reload ssh'
+    </code></pre>
     <p>驗證「金鑰可以、密碼不行」之後才 <code>systemctl stop</code> 掉那個計時器。這種「十分鐘內可以反悔」的設計，是無 console 機器唯一能接受的改法。</p>
-
     <p>改的過程踩到兩個「以為改了」：</p>
-
-    <div class="art-note">
-      🧨 <strong>第一個：<code>sshd_config</code> 是先讀先贏。</strong> 我原本很守規矩地新增 <code>99-sau0-keys.conf</code>，reload 後 <code>PasswordAuthentication</code> 還是 <code>yes</code>——因為 <code>10-sau0.conf</code> 先被讀到，後面那個 99 根本沒機會。檔名順序有意義，而且要改的是<strong>第一個</strong>提到該選項的檔案，不是最後一個。
-    </div>
-
-    <div class="art-note warn">
-      🧨 <strong>第二個：只改 <code>sshd_config</code> 的 <code>Port</code> 沒有用。</strong> 這台的 ssh 是 socket activation：
-      <div class="art-console" style="margin-top:12px;">
-<span class="out">LISTEN 0 4096 0.0.0.0:9958 users:(("sshd",pid=731,fd=3),("systemd",pid=1,fd=80))</span>
-</div>
-      看到沒，<code>systemd</code> 才是 listener 的持有者。<code>sshd -T</code> 乖乖顯示 <code>port 9958</code>，<code>ss</code> 卻只看到 22——真正決定監聽的是 <code>/etc/systemd/system/ssh.socket.d/10-sau0-port.conf</code> 的 <code>ListenStream</code>。而且只重啟 <code>ssh.socket</code> 不夠，<code>sshd</code> 不會去拿新的 fd，必須再重啟 <code>ssh</code>。
-    </div>
-
-    <div class="art-note warn">
-      🧨 <strong>第三個（最危險）：看門狗是用「22 埠有沒有在聽」判斷健康的。</strong> 我把 22 關掉，它就會認為「網路斷了」→ <code>reboot -f</code> → 起來再判斷一次 → 再重開。<strong>每 8 分鐘一次，無限循環</strong>，而且它會自己把機器打死，我連進去看的機會都沒有。<br><br>
-      好在改之前先翻了腳本，把兩支（<code>net-watchdog</code>、<code>sau-boot-ok</code>）都改成「<code>9958</code> 或 <code>22</code> 任一個在聽就算正常」，然後<strong>手動觸發一次</strong>確認：
-      <div class="art-console" style="margin-top:12px;">
-<span class="out">Dec 03 10:41:59 devil-em-SAU0 net-watchdog[1001]: OK (gw=1 ssh=1), nothing to do</span>
-</div>
-    </div>
-
+    <p><strong>第一個：<code>sshd_config</code> 是先讀先贏。</strong> 我原本很守規矩地新增 <code>99-ssh-keys.conf</code>，reload 後 <code>PasswordAuthentication</code> 還是 <code>yes</code>——因為 <code>10-ssh.conf</code> 先被讀到，後面那個 99 根本沒機會。檔名順序有意義，而且要改的是<strong>第一個</strong>提到該選項的檔案，不是最後一個。</p>
+    <p><strong>第二個：只改 <code>sshd_config</code> 的 <code>Port</code> 沒有用。</strong> 這台的 ssh 是 socket activation：</p>
+    <pre class="art-console"><code class="language-text">LISTEN 0 4096 0.0.0.0:9958 users:((&quot;sshd&quot;,pid=731,fd=3),(&quot;systemd&quot;,pid=1,fd=80))
+    </code></pre>
+    <p>看到沒，<code>systemd</code> 才是 listener 的持有者。<code>sshd -T</code> 乖乖顯示 <code>port 9958</code>，<code>ss</code> 卻只看到 22——真正決定監聽的是 <code>/etc/systemd/system/ssh.socket.d/10-ssh-port.conf</code> 的 <code>ListenStream</code>。而且只重啟 <code>ssh.socket</code> 不夠，<code>sshd</code> 不會去拿新的 fd，必須再重啟 <code>ssh</code>。</p>
+    <p><strong>第三個（最危險）：看門狗是用「22 埠有沒有在聽」判斷健康的。</strong> 我把 22 關掉，它就會認為「網路斷了」→ <code>reboot -f</code> → 起來再判斷一次 → 再重開。<strong>每 8 分鐘一次，無限循環</strong>，而且它會自己把機器打死，我連進去看的機會都沒有。</p>
+    <p>好在改之前先翻了腳本，把兩支（<code>net-watchdog</code>、<code>boot-ok</code>）都改成「<code>9958</code> 或 <code>22</code> 任一個在聽就算正常」，然後<strong>手動觸發一次</strong>確認：</p>
+    <pre class="art-console"><code class="language-text">Dec 03 10:41:59 my-server net-watchdog[1001]: OK (gw=1 ssh=1), nothing to do
+    </code></pre>
     <p>改完的驗證：<code>9958</code> 金鑰登入 OK、<code>9958</code> 用密碼被拒、<code>22</code> 連不上、冷啟動（stop/start socket+service）正常、<strong>真機重開後也正常</strong>。</p>
-
-    <div class="art-step">
-      <div class="art-step-num">💾</div>
-      <h2>728G 為什麼擺著不動</h2>
-    </div>
-
+    <h2>728G 為什麼擺著不動</h2>
     <p>刪掉舊 LV 後 <code>VFree</code> 剩 728.46g。看起來很浪費，但我選擇不動。</p>
-
     <ul>
-      <li>root 只用了 3.9G／196G（2%），撐大沒有好處</li>
-      <li>ext4 不能線上縮，把它併進 root，<strong>下次要遠端重裝就得先進救援縮檔案系統</strong>——等於把「重裝能力」自己拆掉</li>
-      <li>留著空白可以做快照（改壞了可以退），也可以在重裝時直接 <code>lvcreate</code> 一個新 LV 試裝，不動現有系統</li>
+    <li>root 只用了 3.9G／196G（2%），撐大沒有好處</li>
+    <li>ext4 不能線上縮，把它併進 root，<strong>下次要遠端重裝就得先進救援縮檔案系統</strong>——等於把「重裝能力」自己拆掉</li>
+    <li>留著空白可以做快照（改壞了可以退），也可以在重裝時直接 <code>lvcreate</code> 一個新 LV 試裝，不動現有系統</li>
     </ul>
-
     <p>真的要用空間，就切一個獨立的 <code>data</code> LV（<code>lvcreate -n data -L 500G ubuntu-vg</code>），root 保持小而乾淨。對沒有 IPMI 的機器，「留一手」比「數字好看」重要。</p>
-
-    <div class="art-step">
-      <div class="art-step-num">🎓</div>
-      <h2>這次的教訓</h2>
-    </div>
-
-    <div class="art-highlight">
-      <ol style="text-align:left; line-height:2;">
-        <li><strong>救命工具的存放位置是設計問題，不是備份問題</strong>——放在將被刪除的系統上，等於沒有</li>
-        <li><strong>「載得進 kernel」才算修好</strong>——檔案存在、<code>gzip -t</code> 通過、<code>kexec -l</code> 成功、真的跳進去，是四件不同的事</li>
-        <li><strong>自動化腳本裡的「假設」，會在改設定那天變成兇手</strong>——看門狗假設 22 埠，我改掉 22，它就變成重開機迴圈</li>
-        <li><strong>「以為改了」通常有兩個版本</strong>：改錯檔案（先讀先贏）、改錯層（socket activation）。驗證要看<strong>實際生效值</strong>，不是看檔案內容</li>
-        <li><strong>無 console 的機器，改連線設定要「先併存、再驗證、才關舊的」</strong>，而且每一步都要有自動回滾。這次 22 和 9958 併存了一段時間，確認新的能用才關舊的</li>
-        <li><strong>刪除不可逆的東西之前，先問「這上面有沒有我的退路」</strong>——<code>lvremove</code> 之前我檢查了 GRUB、檢查了 UUID，卻沒檢查 <code>/root</code> 裡有什麼</li>
-        <li><strong>監控要看「救不救得回來」</strong>——只看「系統活著」不夠，所以我讓每日回報多一行「重灌機制：kexec + 救援 image」</li>
-      </ol>
-    </div>
-
-    <div class="art-note ok">
-      📝 目前狀態：唯一系統 <code>ubuntu--vg-newroot</code>（200G）、<code>VFree</code> 728.46g 刻意保留、<code>/boot</code> = <code>nvme0n1p2</code>、SSH 只開 9958 且只收金鑰、救援 image 72MB（<code>kexec</code> 預載與<strong>實跳</strong>都驗證過）、每日 09:30 LINE 回報含重灌機制檢查。
-    </div>
-
+    <h2>這次的教訓</h2>
+    <ol>
+    <li><strong>救命工具的存放位置是設計問題，不是備份問題</strong>——放在將被刪除的系統上，等於沒有</li>
+    <li><strong>「載得進 kernel」才算修好</strong>——檔案存在、<code>gzip -t</code> 通過、<code>kexec -l</code> 成功、真的跳進去，是四件不同的事</li>
+    <li><strong>自動化腳本裡的「假設」，會在改設定那天變成兇手</strong>——看門狗假設 22 埠，我改掉 22，它就變成重開機迴圈</li>
+    <li><strong>「以為改了」通常有兩個版本</strong>：改錯檔案（先讀先贏）、改錯層（socket activation）。驗證要看<strong>實際生效值</strong>，不是看檔案內容</li>
+    <li><strong>無 console 的機器，改連線設定要「先併存、再驗證、才關舊的」</strong>，而且每一步都要有自動回滾。這次 22 和 9958 併存了一段時間，確認新的能用才關舊的</li>
+    <li><strong>刪除不可逆的東西之前，先問「這上面有沒有我的退路」</strong>——<code>lvremove</code> 之前我檢查了 GRUB、檢查了 UUID，卻沒檢查 <code>/root</code> 裡有什麼</li>
+    <li><strong>監控要看「救不救得回來」</strong>——只看「系統活著」不夠，所以我讓每日回報多一行「重灌機制：kexec + 救援 image」</li>
+    </ol>
+    <h2>目前狀態</h2>
+    <ul>
+    <li>唯一系統 <code>ubuntu--vg-newroot</code>（200G），<code>VFree</code> 728.46g 刻意保留</li>
+    <li><code>/boot</code> = <code>nvme0n1p2</code>、<code>/boot/efi</code> = <code>nvme0n1p1</code>，都由新系統管理</li>
+    <li>SSH 只開 9958、只收金鑰（22 已關）</li>
+    <li>救援 image 72MB，<code>kexec</code> 預載與<strong>實跳</strong>都驗證過；本機另外留一份副本</li>
+    <li>每日 09:30 LINE 回報，會多一行重灌機制檢查</li>
+    </ul>
     <p>這系列到這裡結束。從「完全不敢重開」到「可以自己跳進救援再回來」，中間的代價是三次誤判、一次把救命繩刪掉、還有一個差點把機器重開到死的設定。但現在這台機器，是真的可以在只有 SSH 的情況下重裝了。</p>
-
   </div>
 
   <div class="post-detail-tags">
-    <a href="../posts.html?tag=技術" class="post-detail-tag">技術</a>
     <a href="../posts.html?tag=Linux" class="post-detail-tag">Linux</a>
     <a href="../posts.html?tag=伺服器" class="post-detail-tag">伺服器</a>
+    <a href="../posts.html?tag=技術" class="post-detail-tag">技術</a>
   </div>
 
   <div class="post-nav">
-    <a href="devil-server-upgrade-ubuntu-2604.html">
+    <a href="ubuntu-2604-upgrade.html">
       <div class="nav-label">← 上一篇</div>
-      <div class="nav-title">devil-server 從 Ubuntu 24.04 升上 26.04.1 LTS：升級過程記錄</div>
+      <div class="nav-title">家裡主機從 Ubuntu 24.04 升上 26.04.1 LTS：升級過程記錄</div>
     </a>
-    <a href="%e8%87%aa%e6%9e%b6%e9%83%b5%e4%bb%b6%e4%bc%ba%e6%9c%8d%e5%99%a8%e5%af%a6%e6%88%b0%ef%bc%9asau0-ubuntu-%e4%b8%8a%e9%83%a8%e7%bd%b2-mailcow%ef%bc%8c%e9%81%94%e5%88%b0-gmail-250-ok-%e8%88%87-mail-tester.html" class="next">
+    <a href="self-hosted-mailcow-gmail-deliverability.html" class="next">
       <div class="nav-label">下一篇 →</div>
       <div class="nav-title">自架郵件伺服器實戰：Ubuntu 上部署 mailcow，達到 Gmail 250 OK 與 Mail-Tester 滿分進收件匣</div>
     </a>
   </div>
+
 </div>
 
-<!-- Footer -->
 <footer class="site-footer">
   <div class="container">
     <div class="footer-grid">
