@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>從 18 個信箱到一支 30KB 的 EXE：mailcow 批量建號工具的三次翻車 - Dickens 的生活雜記</title>
+<meta name="description" content="上一篇寫的是「把 mailcow 裝起來、Gmail 收得到、Mail-Tester 滿分」。這篇要寫的是裝好之後的事。">
+<link rel="canonical" href="https://dickens.cc.cd/mailcow-mailbox-manager-exe/">
+<meta property="og:title" content="從 18 個信箱到一支 30KB 的 EXE：mailcow 批量建號工具的三次翻車">
+<meta property="og:description" content="上一篇寫的是「把 mailcow 裝起來、Gmail 收得到、Mail-Tester 滿分」。這篇要寫的是裝好之後的事。">
+<meta property="og:url" content="https://dickens.cc.cd/mailcow-mailbox-manager-exe/">
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-12-07T09:35:08">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  .art-highlight { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, transparent), color-mix(in srgb, var(--accent-pink) 10%, transparent)); border: 2px solid var(--accent-light); border-radius: var(--radius); padding: 16px 20px; margin: 20px 0; font-weight: 500; color: var(--text); line-height: 1.6; }
+
+  .art-table { width: 100%; border-collapse: collapse; margin: 16px 0; border-radius: var(--radius-sm); overflow: hidden; }
+  .art-table th, .art-table td { border: 1px solid var(--border); padding: 10px 14px; text-align: left; font-size: 14px; vertical-align: top; }
+  .art-table th { background: var(--accent); color: #fff; font-weight: 600; white-space: nowrap; }
+  .art-table tr:nth-child(even) { background: var(--bg-secondary); }
+
+  .art-note { background: color-mix(in srgb, #f59e0b 8%, transparent); border-left: 4px solid #f59e0b; padding: 14px 18px; margin: 16px 0; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; font-size: 15px; color: var(--text-secondary); }
+  .art-note.warn { background: color-mix(in srgb, #ef4444 8%, transparent); border-left-color: #ef4444; }
+  .art-note.info { background: color-mix(in srgb, var(--accent) 8%, transparent); border-left-color: var(--accent); }
+  .art-note.ok { background: color-mix(in srgb, #10b981 8%, transparent); border-left-color: #10b981; }
+
+  .art-console { background: #0d1117; color: #e6edf3; border-radius: var(--radius); padding: 18px 20px; margin: 16px 0; font-family: "SF Mono", "Fira Code", "Consolas", monospace; font-size: 14px; line-height: 1.7; overflow-x: auto; border: 1px solid #30363d; }
+  .post-detail-content pre.art-console { background: #0d1117; color: #e6edf3; border: 1px solid #30363d; border-radius: var(--radius); padding: 18px 20px; margin: 16px 0; overflow-x: auto; font-size: 14px; line-height: 1.7; }
+  .post-detail-content pre.art-console code { background: transparent; color: inherit; padding: 0; font-size: inherit; }
+
+  .art-series { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; padding: 10px 14px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 13px; }
+  .art-series .lbl { color: var(--text-tertiary); font-weight: 700; margin-right: 4px; }
+  .art-series a { color: var(--text-secondary); text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid transparent; }
+  .art-series a:hover { border-color: var(--accent); color: var(--accent); }
+  .art-series a.current { background: var(--accent); color: #fff; font-weight: 700; }
+
+  @media (max-width: 640px) {
+    .art-table { font-size: 13px; }
+    .art-table th, .art-table td { padding: 8px 10px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="container">
+    <div class="top-bar-left">
+      <span>📅 <span id="currentDate"></span></span>
+    </div>
+    <div class="top-bar-right">
+      <a href="https://github.com/pkjoe88" target="_blank" class="social-icon" title="GitHub">GH</a>
+    </div>
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="container">
+    <div class="header-main">
+      <nav class="nav">
+        <a href="../index.html" class="site-logo">
+          <div class="logo-icon">D</div>
+          <span class="site-title">Dickens</span>
+        </a>
+        <ul class="nav-links">
+          <li><a href="../index.html">首頁</a></li>
+          <li><a href="../posts.html">文章</a></li>
+          <li><a href="../about.html">關於</a></li>
+          <li><a href="../cloud-computers.html">雲電腦</a></li>
+        </ul>
+        <div class="nav-actions">
+          <button class="search-btn" onclick="window.location='../posts.html'" title="搜尋">🔍</button>
+          <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" aria-label="切換主題">🌙</button>
+        </div>
+      </nav>
+    </div>
+  </div>
+</header>
+
+<div class="container" style="padding-top:32px;">
+  <div class="post-detail-header">
+    <span class="category-badge">Linux</span>
+    <h1>從 18 個信箱到一支 30KB 的 EXE：mailcow 批量建號工具的三次翻車</h1>
+    <div class="post-meta">
+      <div class="author">
+        <div class="author-avatar">D</div>
+        <span>Dickens</span>
+      </div>
+      <span>📅 2026-12-07</span>
+      <span>📖 14 分鐘閱讀</span>
+    </div>
+  </div>
+
+  <div class="post-detail-content">
+    <p>上一篇寫的是「把 mailcow 裝起來、Gmail 收得到、Mail-Tester 滿分」。這篇要寫的是<strong>裝好之後的事</strong>。</p>
+    <p>機器上線了，接著要開 18 個同事的信箱。手點 18 次不是不行，但問題是：</p>
+    <ul>
+    <li>每個人的密碼要留下來（總不能開完就忘）</li>
+    <li>之後新進同事要再開，規則要能重跑</li>
+    <li>打錯一個字母就要進後台找半天</li>
+    <li>有人要改密碼、要加空間、離職要刪帳號</li>
+    </ul>
+    <p>所以最後變成一支 GUI 工具，再變成一支單檔 EXE。過程中被三個「我以為是 A，結果是 B」整了很久，這篇按順序寫下來。</p>
+    <blockquote class="art-note info">
+    <p>文中 IP、網域、主機名、路徑全部替換過，<code>203.0.113.10</code> 是文件保留位址，不是真機器。</p>
+    </blockquote>
+    <hr />
+    <h2>一、起點：先被自己的 API 白名單擋在門外</h2>
+    <p>mailcow 有完整的 REST API，第一件事當然是打開它。後台建一把 key，然後從 Windows 這邊打看看：</p>
+    <pre class="art-console"><code class="language-powershell">Invoke-RestMethod -Uri &quot;https://mail.example.com/api/v1/get/domain/all&quot; `
+    -Headers @{ &quot;X-API-Key&quot; = &quot;xxxxxxxxxxxxxxxx&quot; }
+    </code></pre>
+    <p>結果：</p>
+    <pre class="art-console"><code>api access denied for ip 203.0.113.10
+    </code></pre>
+    <p>原因在資料庫的 <code>api</code> 表：<code>allow_from</code> 填的是 <code>172.22.1.1</code>，也就是 <strong>mailcow 自己的 docker bridge gateway</strong>。這代表這把 key <strong>只准主機本體呼叫</strong>，外面打進來一律拒絕。</p>
+    <p>兩條路可以走：</p>
+    <ol>
+    <li>把家裡的 IP 加進 <code>allow_from</code></li>
+    <li>走 SSH 隧道，假裝自己是本機</li>
+    </ol>
+    <p>我選第二條。理由很簡單：家裡是浮動 IP（或至少不是固定幾組），今天加了明天還要加；而且 API 對外開放本身就是風險。隧道只要一行：</p>
+    <pre class="art-console"><code class="language-bash">ssh -i ~/.ssh/id_ed25519_mail -p 2222 -N \
+    -L 8443:127.0.0.1:443 user@203.0.113.10
+    </code></pre>
+    <p>之後程式打 <code>https://127.0.0.1:8443/api/v1/...</code>，實際上就是從主機本體發出的請求，<code>allow_from</code> 完全不用動。</p>
+    <p>工具裡就是照這個邏輯做的：按下按鈕 → 先檢查 8443 有沒有在聽 → 沒有就用 <code>ssh -N -L</code> 開一條 → 等它起來再開始做事。這樣使用者完全不需要知道隧道這回事。</p>
+    <hr />
+    <h2>二、API 第二課：<code>add/mailbox</code> 不吃陣列</h2>
+    <p>很直覺地，批次建號就送一個陣列：</p>
+    <pre class="art-console"><code class="language-json">[{&quot;local_part&quot;:&quot;staff001&quot;},{&quot;local_part&quot;:&quot;staff002&quot;}]
+    </code></pre>
+    <p>回來的訊息很簡潔：<code>mailbox_invalid</code>。</p>
+    <p>翻了一下才確定：<strong><code>add/mailbox</code> 一次只吃一個物件</strong>，要建 18 個就是送 18 次。所以迴圈裡逐筆送，每筆自己判斷成功或失敗——附帶好處是某一個失敗不會拖垮整批。</p>
+    <pre class="art-console"><code class="language-csharp">foreach (string local in parts) {
+    payload[&quot;local_part&quot;] = local;
+    payload[&quot;domain&quot;]    = domain;
+    payload[&quot;password&quot;]  = pw;
+    payload[&quot;password2&quot;] = pw;
+    payload[&quot;quota&quot;]     = &quot;3072&quot;;     // 單位是 MiB，不是 bytes
+    string resp = HttpPost(client, api + &quot;/add/mailbox&quot;, json.Serialize(payload));
+    // mailbox_added / mailbox_invalid / ...
+    }
+    </code></pre>
+    <hr />
+    <h2>三、API 第三課：單位不一致，讀寫要分開放</h2>
+    <p>這一組規則花了一點時間才摸清楚，寫下來省得以後再撞：</p>
+    <table class="art-table">
+    <thead>
+    <tr>
+    <th>動作</th>
+    <th>格式／單位</th>
+    <th>注意</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr>
+    <td><code>add/mailbox</code> 的 <code>quota</code></td>
+    <td><strong>MiB</strong></td>
+    <td>3072 = 3 GiB</td>
+    </tr>
+    <tr>
+    <td><code>get/mailbox/&lt;地址&gt;</code> 的 <code>quota</code></td>
+    <td><strong>bytes</strong></td>
+    <td>要自己換算</td>
+    </tr>
+    <tr>
+    <td><code>get/mailbox/&lt;地址&gt;</code></td>
+    <td><strong>單一物件</strong></td>
+    <td>查不存在時回 <code>{}</code>，不是陣列</td>
+    </tr>
+    <tr>
+    <td><code>get/mailbox/all/&lt;網域&gt;</code></td>
+    <td><strong>陣列</strong></td>
+    <td>這才是列表</td>
+    </tr>
+    <tr>
+    <td>信箱的識別鍵</td>
+    <td><strong>完整地址</strong></td>
+    <td>沒有 <code>id</code> 這種東西</td>
+    </tr>
+    <tr>
+    <td>編輯格式</td>
+    <td><code>{"items":[...],"attr":{...}}</code></td>
+    <td>批次編輯也是這個格式</td>
+    </tr>
+    </tbody>
+    </table>
+    <p>「信箱沒有 id、鍵就是完整 email」這件事在寫管理介面時影響很大：勾選清單裡放的就是地址本身，改／刪都是拿地址去指。</p>
+    <hr />
+    <h2>四、API 第四課：edit 回你 <code>domain_modified</code>，不代表它真的改了</h2>
+    <p>這是我覺得最陰的一個。</p>
+    <p>建立到第 15 個 3 GiB 信箱時，API 開始回：</p>
+    <pre class="art-console"><code>mailbox_quota_left_exceeded
+    </code></pre>
+    <p>（加上先前已存在的兩個帳號，總量剛好踩過 50 GiB 的線。）解法是調高網域總量，於是我很自然地送：</p>
+    <pre class="art-console"><code class="language-json">{&quot;items&quot;:[&quot;example.com&quot;],&quot;attr&quot;:{&quot;max_quota_for_domain&quot;:102400}}
+    </code></pre>
+    <p>回來 <code>domain_modified</code>——看起來成功。但再查一次，配額還是 50 GiB。</p>
+    <p><strong><code>max_quota_for_domain</code> 是 GET 回傳時的名字</strong>，edit 要用的欄位是 <code>quota</code>（網域總量）／<code>defquota</code>（單信箱預設）／<code>maxquota</code>（單信箱上限），單位都是 MiB。改成：</p>
+    <pre class="art-console"><code class="language-json">{&quot;items&quot;:[&quot;example.com&quot;],&quot;attr&quot;:{&quot;quota&quot;:102400}}
+    </code></pre>
+    <p>才真的變成 100 GiB。</p>
+    <p>這個坑的教訓不是「記住欄位名」，而是：<strong>API 回 success 不等於狀態真的變了</strong>。之後每次改設定，我都會再 GET 一次回讀確認，而不是看回應訊息就收工。</p>
+    <hr />
+    <h2>五、真正的坑：TLS 1.0</h2>
+    <p>工具第一版用 C# 寫（原因後述），第一次跑起來是這個畫面：</p>
+    <pre class="art-console"><code>連線失敗：HttpRequestException: 發生錯誤，因為傳送過程中發生未預期的錯誤
+    </code></pre>
+    <p>看起來像網路問題、像憑證問題、像防火牆問題。實際上都不是——<strong>.NET Framework 的 <code>ServicePointManager.SecurityProtocol</code> 預設不包含 TLS 1.2</strong>，而 mailcow 只收 TLS 1.2 以上，所以連 handshake 都過不去。</p>
+    <p>一行解決：</p>
+    <pre class="art-console"><code class="language-csharp">ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+    </code></pre>
+    <p>後來寫測試程式去登 IMAP 時<strong>又踩了一次</strong>：<code>SslStream</code> 的預設也停在 TLS 1.0，Dovecot 直接關掉連線，錯誤訊息是「遠端主機已強制關閉一個現存的連線」——看起來像帳號密碼錯，其實根本還沒講到話。要這樣寫：</p>
+    <pre class="art-console"><code class="language-csharp">ssl.AuthenticateAsClient(host, null, SslProtocols.Tls12, false);
+    </code></pre>
+    <p>（順帶一提：測試時也撞到 <code>example.com</code> 沒有 A 記錄，只有 <code>mail.example.com</code> 有。連線要打 <code>mail.</code> 那一個。）</p>
+    <hr />
+    <h2>六、卡最久的 bug：字被切掉，但真相不是「欄位太窄」</h2>
+    <p>這個真的要單獨一節，因為我大概繞了四五輪才找到。</p>
+    <h3>現象</h3>
+    <p>三個輸入框的內容都少了前面幾個字：</p>
+    <table class="art-table">
+    <thead>
+    <tr>
+    <th>應該是</th>
+    <th>畫面上看到</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr>
+    <td><code>staff</code></td>
+    <td><code>taff</code></td>
+    </tr>
+    <tr>
+    <td><code>example.com</code></td>
+    <td><code>mple.com</code></td>
+    </tr>
+    <tr>
+    <td><code>3072</code></td>
+    <td><code>072</code></td>
+    </tr>
+    </tbody>
+    </table>
+    <h3>第一輪：以為欄位太窄</h3>
+    <p>很合理，就把寬度放大：前綴 90 → 110、網域 196 → 200、配額 60 → 76。<strong>沒用。</strong></p>
+    <h3>第二輪：以為游標停在尾端</h3>
+    <p>TextBox 如果 <code>SelectionStart</code> 在最後，會自動捲到右邊、左邊的字就被捲出去。所以加了：</p>
+    <pre class="art-console"><code class="language-csharp">box.SelectionStart = 0;
+    box.SelectionLength = 0;
+    box.Select(0, 0);
+    </code></pre>
+    <p>還在 <code>Shown</code> 事件裡重設一次、<code>ResetText()</code> 清空再填。<strong>還是沒用。</strong></p>
+    <h3>第三輪：直接量，證明不是寬度問題</h3>
+    <p>在程式裡印出實際數字：</p>
+    <pre class="art-console"><code>DEBUG font=10pt prefixText=43px box=106px domainText=104px box=196px
+    </code></pre>
+    <p>文字 43px、框 106px。<strong>寬度有兩倍以上，根本不是寬度問題。</strong></p>
+    <h3>真相：Label 壓在 TextBox 上面</h3>
+    <p>WinForms 的版面是這樣寫的：</p>
+    <pre class="art-console"><code class="language-csharp">g1.Controls.Add(MkLabel(&quot;前綴&quot;, 12, 26, 60));   // 先加：x=12, 寬 60 → 佔 12~72
+    txtPrefix.Location = new Point(60, 24);          // 後加：x=60 開始
+    g1.Controls.Add(txtPrefix);
+    </code></pre>
+    <ul>
+    <li>Label 從 X=12 到 X=72</li>
+    <li>TextBox 從 X=60 開始</li>
+    </ul>
+    <p><strong>重疊 12 px。</strong></p>
+    <p>而 WinForms 的 z-order 是「<strong>先加的在上層</strong>」，加上 Label 預設背景是不透明的（<code>Control</code> 色），所以那 12 px 的 Label 就把輸入框左邊的字蓋掉了。</p>
+    <p>再對一次三個欄位：</p>
+    <table class="art-table">
+    <thead>
+    <tr>
+    <th>欄位</th>
+    <th>Label 右緣</th>
+    <th>TextBox 左緣</th>
+    <th>被蓋</th>
+    <th>看起來少掉</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr>
+    <td>前綴</td>
+    <td>72</td>
+    <td>60</td>
+    <td>12px</td>
+    <td><code>s</code>（1 個字）</td>
+    </tr>
+    <tr>
+    <td>網域</td>
+    <td>172</td>
+    <td>148</td>
+    <td>24px</td>
+    <td><code>exa</code>（3 個字）</td>
+    </tr>
+    <tr>
+    <td>配額</td>
+    <td>72</td>
+    <td>60</td>
+    <td>12px</td>
+    <td><code>3</code>（1 個字）</td>
+    </tr>
+    </tbody>
+    </table>
+    <p>完全吻合。<strong>不是欄位太窄，是標籤蓋住它。</strong></p>
+    <p>修法很單純：讓每個 Label 的寬度<strong>小於</strong>右邊 TextBox 的 X 座標，全部重排一次：</p>
+    <pre class="art-console"><code class="language-csharp">g1.Controls.Add(MkLabel(&quot;前綴&quot;,  8, 26, 40));   // 8~48
+    txtPrefix.Location = new Point(50, 24);          // 從 50 開始，留 2px 空隙
+    </code></pre>
+    <h3>這裡學到的事</h3>
+    <ol>
+    <li><strong>WinForms 的 z-order 是「先 <code>Controls.Add</code> 的在上層」</strong>，跟 HTML 的直覺相反（HTML 是後面的蓋前面）。</li>
+    <li>Label 看起來「透明」不代表它不佔位——它會用自己的背景色把底下的控制項塗掉。</li>
+    <li>量數字比猜快。印一次 <code>TextRenderer.MeasureText</code> 和 <code>ClientSize</code>，就能砍掉三輪亂改。</li>
+    </ol>
+    <hr />
+    <h2>七、加功能：一次改全部，或只改選取的幾個</h2>
+    <p>原本工具只會「建立」。用了一陣子後需求變成：</p>
+    <blockquote class="art-note info">
+    <p>能改現有帳號的密碼嗎？</p>
+    <p>我要一次能改全部的或選取的。</p>
+    </blockquote>
+    <p>所以有了管理視窗：</p>
+    <ol>
+    <li>按「管理現有帳號」→ 自動 <code>get/mailbox/all/&lt;網域&gt;</code> 抓回全部信箱</li>
+    <li><code>CheckedListBox</code> 列出來，<strong>預設全選</strong>，另有「全選／全不選」</li>
+    <li>勾選後有三件事可以做：
+    <ul>
+    <li><strong>改密碼</strong>：不修改／自動產生（每人一組亂數）／統一用同一組</li>
+    <li><strong>改配額</strong>：勾起來填 MiB（例如全部改成 5120）</li>
+    <li><strong>批量刪除</strong>：紅色按鈕，跳二次確認</li>
+    </ul>
+    </li>
+    <li>改成功才回寫本機密碼表</li>
+    </ol>
+    <p>刪除是整批送：</p>
+    <pre class="art-console"><code class="language-csharp">HttpPost(client, api + &quot;/delete/mailbox&quot;,
+    json.Serialize(addrs.ToArray()));   // 這個吃陣列
+    </code></pre>
+    <p>（對，<code>add</code> 不吃陣列、<code>delete</code> 吃陣列。同一套 API 兩種脾氣。）</p>
+    <h3>同一個坑，第二次</h3>
+    <p>管理視窗第一版，換成 RadioButton / CheckBox 之後，<strong>又切到了</strong>：</p>
+    <pre class="art-console"><code>密碼： ● 不修改  ○ 自動產生  ○ 統一為：[****]
+    </code></pre>
+    <p>那個密碼框左邊被吃掉一截。原因一模一樣，只是這次是 <code>AutoSize = true</code> 的 RadioButton——<strong>AutoSize 量出來的字寬比我想的長</strong>，右緣直接壓到 TextBox。</p>
+    <p>這次不用繞了，直接套上次的結論：</p>
+    <pre class="art-console"><code class="language-csharp">rbFixed.AutoSize = false;
+    rbFixed.Size = new Size(80, 22);          // 固定寬度，不再讓它自己長
+    txtPassword.Location = new Point(310, 20); // 再往右推
+    txtPassword.BringToFront();               // 保險：輸入框永遠在最上層
+    </code></pre>
+    <hr />
+    <h2>八、驗證方式：不要只測函式，要測「會用到它的那條路」</h2>
+    <p>這條是血淚換來的，寫在專案筆記最上面。</p>
+    <p>改密碼功能寫完後，我沒有只跑「函式回傳 OK」就交件，而是走完一輪真的會用到它的流程：</p>
+    <p><strong>第一步</strong>，用工具建一個臨時帳號 <code>staff999</code>。<br />
+    <strong>第二步</strong>，用工具把它的密碼改成 <code>NewPass456!</code>。<br />
+    <strong>第三步</strong>，用 IMAP 993 真的登入：</p>
+    <pre class="art-console"><code>a1 OK [...] Logged in                  ← 新密碼，成功
+    a1 NO [AUTHENTICATIONFAILED] ...       ← 舊密碼，被拒
+    </code></pre>
+    <p><strong>第四步</strong>，確認本機密碼表裡的密碼也被更新。<br />
+    <strong>第五步</strong>，用 API 把臨時帳號刪掉。</p>
+    <p>這樣才算「功能會動」。為什麼這麼堅持？因為之前踩過：某個函式 50 個單元測試全綠，結果<strong>主流程根本沒呼叫它</strong>，功能從頭到尾沒生效過。單元測試只證明「這個函式沒錯」，不證明「它被接上去」。</p>
+    <table class="art-table">
+    <thead>
+    <tr>
+    <th>只測到</th>
+    <th>實際會漏掉</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr>
+    <td>函式單元測試</td>
+    <td>有沒有被呼叫、參數有沒有接錯</td>
+    </tr>
+    <tr>
+    <td>API 回 <code>success</code></td>
+    <td>狀態有沒有真的變（見第四節）</td>
+    </tr>
+    <tr>
+    <td>畫面看起來對</td>
+    <td>字有沒有被別的控制項蓋住（見第六節）</td>
+    </tr>
+    </tbody>
+    </table>
+    <hr />
+    <h2>九、最後的樣子</h2>
+    <pre class="art-console"><code>mail-tool\
+    ├─ MailboxBuilder.exe     ← 30 KB，單檔
+    ├─ settings.json          ← API key、SSH 資訊（不編進執行檔）
+    ├─ accounts.created.csv   ← 密碼表，多批自動合併
+    └─ MailboxBuilder.log     ← 每次執行的紀錄
+    </code></pre>
+    <p><strong>為什麼是 EXE</strong>：現場電腦不一定有 Python、不一定有 PowerShell 執行原則（<code>ExecutionPolicy</code> 常被鎖），但<strong>一定</strong>有 .NET Framework。所以直接用 Windows 內建的 <code>csc.exe</code> 編譯，不需要安裝任何 SDK：</p>
+    <pre class="art-console"><code class="language-powershell">csc.exe /target:winexe /out:MailboxBuilder.exe `
+    /r:System.Windows.Forms.dll /r:System.Drawing.dll MailboxBuilder.cs
+    </code></pre>
+    <p>30 KB，雙擊就跑。</p>
+    <p><strong>功能清單</strong>：</p>
+    <table class="art-table">
+    <thead>
+    <tr>
+    <th>功能</th>
+    <th>說明</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr>
+    <td>批量建立</td>
+    <td>前綴＋起訖＋位數，即時預覽清單，已存在的自動跳過</td>
+    </tr>
+    <tr>
+    <td>密碼策略</td>
+    <td>每人一組亂數（大小寫＋數字＋符號），或統一密碼</td>
+    </tr>
+    <tr>
+    <td>批量修改</td>
+    <td>勾選後改密碼、改配額（可只改其中一項）</td>
+    </tr>
+    <tr>
+    <td>批量刪除</td>
+    <td>勾選後刪除，二次確認</td>
+    </tr>
+    <tr>
+    <td>密碼表</td>
+    <td>每批自動合併，不覆蓋前批；改密碼成功才更新</td>
+    </tr>
+    <tr>
+    <td>執行紀錄</td>
+    <td>畫面即時顯示＋寫檔，事後可追</td>
+    </tr>
+    </tbody>
+    </table>
+    <p>還有一個小設計：<strong>密鑰不編進 EXE</strong>。<code>settings.json</code> 放 API key 和 SSH 資訊，所以換機器只要換那個檔；反過來說，那把 key 只准從主機本體用，檔案就算流出去也打不進來。</p>
+    <hr />
+    <h2>十、收尾：觀察期與「壞了怎麼辦」</h2>
+    <p>新系統上線後跑了 14 天每日健康回報（服務狀態、磁碟、網路、開機時間、重灌救援機制），期滿確認穩定，就把排程刪了。</p>
+    <p>這台機器<strong>沒有 IPMI、沒有序列埠</strong>，所以整套刻意做成純 Docker：真的壞了，<code>docker compose down</code> 就回到乾淨系統，再不行才走救援開機。這也是當初選擇「全部容器化」而不是「apt 裝一裝」的原因——<strong>能重來</strong>比「效能好一點」重要。</p>
+    <hr />
+    <h2>結語：三個「我以為是 A，其實是 B」</h2>
+    <table class="art-table">
+    <thead>
+    <tr>
+    <th>我以為</th>
+    <th>其實</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr>
+    <td>字被切掉是欄位太窄</td>
+    <td>Label 壓在 TextBox 上，z-order 是「先加的在上」</td>
+    </tr>
+    <tr>
+    <td>API 回 <code>domain_modified</code> 就是改好了</td>
+    <td>欄位名錯，它照樣回成功，但什麼都沒改</td>
+    </tr>
+    <tr>
+    <td>函式測試全綠就是功能好了</td>
+    <td>主流程根本沒呼叫那個函式，功能從沒生效</td>
+    </tr>
+    </tbody>
+    </table>
+    <p>這三個的共同點是：<strong>看起來成功的東西，要另外找證據證明它真的成功</strong>。量一次像素、GET 一次現況、用 IMAP 真的登入一次——比再改十次程式碼有用。</p>
+    <hr />
+    <p><em>本文的 IP、網域、主機名、帳號前綴、本機路徑均已替換為通用值；<code>203.0.113.10</code> 屬 RFC 5737 文件保留位址。</em></p>
+  </div>
+
+  <div class="post-detail-tags">
+    <a href="../posts.html?tag=Linux" class="post-detail-tag">Linux</a>
+    <a href="../posts.html?tag=Windows" class="post-detail-tag">Windows</a>
+  </div>
+
+  <div class="post-nav">
+    <a href="claude-code-ssh-proxycommand.html">
+      <div class="nav-label">← 上一篇</div>
+      <div class="nav-title">Muse 的 SSH 連不上家裡的主機：卡了十天，問題出在自己寫的 ProxyCommand</div>
+    </a>
+  </div>
+
+</div>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-col">
+        <h4>Dickens 的生活雜記</h4>
+        <p>記錄生活中的點點滴滴</p>
+      </div>
+      <div class="footer-col">
+        <h4>快速連結</h4>
+        <ul>
+          <li><a href="../index.html">首頁</a></li>
+          <li><a href="../posts.html">所有文章</a></li>
+          <li><a href="../about.html">關於</a></li>
+          <li><a href="../cloud-computers.html">雲電腦</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>主題分類</h4>
+        <ul>
+          <li><a href="../posts.html?tag=技術">技術</a></li>
+          <li><a href="../posts.html?tag=生活">生活</a></li>
+          <li><a href="../posts.html?tag=網路">網路</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>&copy; 2026 Dickens &middot; 用 GitHub Pages 建立</p>
+    </div>
+  </div>
+</footer>
+
+<button class="back-to-top" id="backToTop" aria-label="回到頂部">↑</button>
+
+<script src="../js/main.js"></script>
+<script>
+document.getElementById('currentDate').textContent = new Date().toLocaleDateString('zh-TW', {year:'numeric', month:'long', day:'numeric'});
+</script>
+</body>
+</html>

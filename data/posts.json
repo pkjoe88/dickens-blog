@@ -118,5 +118,13 @@
     "tags": [],
     "excerpt": "今天本來只是要改一個 wp-config.php，讓 WordPress 的應用程式密碼能用。改到一半才發現，真正的問題",
     "file": "posts/claude-code-ssh-proxycommand.html"
+  },
+  {
+    "id": "mailcow-mailbox-manager-exe",
+    "title": "從 18 個信箱到一支 30KB 的 EXE：mailcow 批量建號工具的三次翻車",
+    "date": "2026-12-07",
+    "tags": ["Linux", "Windows"],
+    "excerpt": "上一篇寫的是「把 mailcow 裝起來、Gmail 收得到、Mail-Tester 滿分」。這篇要寫的是裝好之後的事。",
+    "file": "posts/mailcow-mailbox-manager-exe.html"
   }
 ]
